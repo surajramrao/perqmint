@@ -20,7 +20,11 @@ with sync_playwright() as pw:
         if w<=860:page.click('#menu')
         page.click('nav a[href="#industries"]')
         page.select_option('#industry',label="Hardware stores")
+        assert page.locator('.shot').inner_text()=='Choose a box size'
+        page.click('.replay')
+        assert page.locator('.shot').inner_text()=='Check the shelf'
         page.click('[data-industry]')
+        assert page.locator('.jet').is_visible()
         assert page.locator('#type').input_value()=='Hardware stores'
         page.fill('#note','Stock & pricing')
         assert '918669094204' in page.get_attribute('#wa','href')

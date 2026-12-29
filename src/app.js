@@ -1,3 +1,5 @@
+import {cinema} from './reel.js'
+import {ticket,wake} from './ticket.js'
 const $=s=>document.querySelector(s)
 const groups=[
  ['web','Websites & commerce','Websites','Business websites|Online stores|Customer portals|3D websites|Marketplace platforms'],
@@ -58,10 +60,12 @@ function draft(){
  $('#wa').href='https://wa.me/918669094204?text='+encodeURIComponent(message)
  $('#email').href='mailto:surajatkari.work@gmail.com?subject=Project%20enquiry&body='+encodeURIComponent(message)
 }
+wake($(".hero"))
+const launch=ticket($,dialog)
 function start(which='',business=''){
  if(which)service.value=which
  if(business)type.value=business
- draft();dialog.showModal()
+ draft();launch()
 }
 dialog.oninput=draft
 dialog.onclick=e=>{if(e.target===dialog&&!dialog.matches(':hover'))dialog.close()}
@@ -86,10 +90,11 @@ groups.forEach(([id,title,label,list],i)=>{
  link.onclick=()=>{row.open=true}
  $('.rail').append(link)
 })
-function show(){
- $('article h3').textContent=industry.value
- $('article p').textContent=sectors[industry.value]
- $('.counter').textContent='Business '+String(industry.selectedIndex+1).padStart(2,'0')+' / '+names.length
+const film=cinema($,industry)
+function show(user=true){
+ $('.chooser p').textContent=sectors[industry.value]
+ if(user)type.value=industry.value
+ film(user)
  for(const el of $('.quick').children)el.setAttribute('aria-pressed',el.textContent===industry.value)
 }
 for(const name of names.slice(0,8)){
@@ -98,6 +103,7 @@ for(const name of names.slice(0,8)){
  btn.onclick=()=>{industry.value=name;show()}
  $('.quick').append(btn)
 }
-industry.onchange=show;show()
+industry.onchange=()=>show();show(false)
 const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');reveal.unobserve(e.target)}}))
 document.querySelectorAll('.block').forEach(el=>reveal.observe(el))
+

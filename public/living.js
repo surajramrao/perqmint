@@ -114,9 +114,11 @@ function draw(p) {
   show(p.x, p.y, p.size, p.angle)
 }
 function endIntro() {
+  document.documentElement.classList.remove('pq-opening')
   delete area.dataset.painting
   intro?.panel.remove()
   intro = null
+  startLoop()
   if (reduced.matches) {
     leaf.style.display = 'none'
     return
@@ -136,7 +138,8 @@ function begin() {
   const panel = document.createElement('div')
   panel.className = 'pq-intro'
   panel.setAttribute('aria-label', 'Perqmint')
-  panel.innerHTML = '<button class="pq-skip">Skip intro</button>' + word
+  panel.innerHTML = word
+  document.documentElement.classList.add('pq-opening')
   document.body.append(panel)
   const logo = panel.querySelector('svg')
   const paths = [...logo.querySelectorAll('path')]
@@ -151,9 +154,6 @@ function begin() {
     '<filter id="pq-brush" x="-15%" y="-30%" width="130%" height="160%"><feTurbulence baseFrequency=".03 .25" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8"/></filter>',
   )
   logo.style.filter = 'url(#pq-brush)'
-  const skip = panel.querySelector('button')
-  skip.onclick = endIntro
-  skip.focus({ preventScroll: true })
   intro = { panel, logo, paths }
   startTime = 0
   request()
@@ -308,7 +308,7 @@ function follow(now) {
   dock.inert = !docked
   if (docked) {
     leaf.style.display = 'none'
-    if (stage !== 'dock') dance([...dock.querySelectorAll('g g')], 1)
+
     stage = 'dock'
     return
   }
@@ -355,7 +355,7 @@ function update(now) {
 
 // Only intentional movement starts the journey. A new gesture returns control.
 function interrupt() {
-  if (intro) endIntro()
+  if (intro) return
   if (flight) {
     flight = null
     stage = 'landed'
@@ -367,7 +367,7 @@ addEventListener('wheel', interrupt, { passive: true })
 addEventListener(
   'pointerdown',
   (e) => {
-    if (intro && e.target.closest('.pq-skip')) return
+    if (intro) return
     if (e.target !== canvas || !flight) interrupt()
     if (e.target === canvas && e.isPrimary && e.button === 0 && !reduced.matches)
       grip = { x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp, distance: 0 }
@@ -421,7 +421,7 @@ addEventListener('click', (e) => {
     intro ||
     flight ||
     !['attached', 'landed', 'dock'].includes(stage) ||
-    e.composedPath().some(el => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea')) ||
+    e.composedPath().some((el) => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea')) ||
     getSelection()?.toString()
   )
     return
@@ -436,7 +436,7 @@ addEventListener('click', (e) => {
 addEventListener(
   'scroll',
   () => {
-    if (intro && scrollY > 5) endIntro()
+    if (intro) return
     if (!flight) call = null
     request()
   },
@@ -444,6 +444,7 @@ addEventListener(
 )
 addEventListener('resize', request)
 reduced.addEventListener('change', () => {
+  if (intro) endIntro()
   interrupt()
   leaf.style.display = reduced.matches ? 'none' : ''
   dock.classList.remove('ready')
@@ -462,10 +463,182 @@ $('#replant').onclick = begin
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) interrupt()
 })
-let seen = false
-try {
-  seen = sessionStorage.getItem('pq-seed') === '1'
-  sessionStorage.setItem('pq-seed', '1')
-} catch {}
-if (!location.hash && !scrollY && !seen && !reduced.matches) begin()
+// Animate in the wordmark's own 560-unit coordinate system. Both logo
+// positions share one clock, so the scene continues as the page scrolls.
+function makeCast(root, id) {
+  const svg = root.querySelector('.pq-word')
+  const letters = [...svg.children]
+  const paths = letters.map((el) => el.querySelector('path'))
+  const eyes = [-22, 22]
+    .map(
+      (x) => `<g transform="translate(${x} 0)">
+    <ellipse rx="23" ry="28" fill="white" stroke="#06382f" stroke-width="5"/>
+    <g class="gaze"><ellipse rx="11" ry="15" fill="#062f2d"/><circle cx="-3" cy="-6" r="4" fill="white"/></g>
+    </g>`,
+    )
+    .join('')
+  const strokes = L.map(([d, x]) => `<path d="${d}" transform="translate(${x})"/>`).join('')
+  svg.insertAdjacentHTML(
+    'beforeend',
+    `
+    <defs><clipPath id="${id}"><rect x="-10" y="-35" width="0" height="200"/></clipPath></defs>
+    <g class="fresh" clip-path="url(#${id})" stroke="currentColor">${strokes}</g>
+    <g class="kick" stroke-width="16">
+      <path class="leg"/><path class="shoe" stroke-width="24"/>
+    </g>
+    <g class="impact" stroke="#ffaf1d" stroke-width="9"><path d="M0 -16L-7 -34 M12 -10L25 -22 M15 4L35 9"/></g>
+    <g class="eyes" stroke="none">${eyes}</g>
+    <g class="bud" stroke="none">
+      <path class="stem" d="M0 -14V51" stroke="#13b589" stroke-width="17"/>
+      <path class="blade" fill="#098768"/><path class="blade" fill="#2bd3a3" transform="scale(-1 1)"/>
+      <path class="band" d="M-21 0H21" stroke="#f7cd68" stroke-width="15"/>
+      <path class="bristles" d="M-24 -22V-45M-9 -31V-58M9 -27V-55M24 -21V-49" stroke="#9affd9" stroke-width="5"/>
+    </g>
+    <g class="complaint" fill="currentColor" stroke="none"><rect x="-6" y="-34" rx="6" width="12" height="26"/><circle r="6" cy="3"/></g>
+    <g class="specks" fill="#13b589" stroke="none"><circle r="8"/><circle r="6"/><circle r="5"/></g>`,
+  )
+  const part = (name) => svg.querySelector('.' + name)
+  const kick = part('kick'),
+    leg = part('leg'),
+    shoe = part('shoe'),
+    impact = part('impact')
+  const face = part('eyes'),
+    gaze = face.querySelectorAll('.gaze')
+  const bud = part('bud'),
+    blades = bud.querySelectorAll('.blade'),
+    band = part('band'),
+    bristles = part('bristles')
+  const complaint = part('complaint'),
+    specks = part('specks'),
+    clip = svg.querySelector('clipPath rect')
+  const move = (el, x, y, angle = 0, sx = 1, sy = sx) =>
+    el.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${sx} ${sy})`)
+  const pulse = (t, start, duration) => Math.sin(Math.PI * clamp((t - start) / duration))
+  const ramp = (t, start, duration) => ease((t - start) / duration)
+  let palette = ''
+  function render(seconds) {
+    const still = reduced.matches
+    const t = still ? 0 : seconds % 12
+    const round = Math.floor(seconds / 12)
+    const u = (a, d) => ramp(t, a, d)
+    const bump = (a, d) => pulse(t, a, d)
+    // q winds up, then flicks the bottom of m. The rest recoil in sequence.
+    const wind = bump(1.45, 0.71),
+      snap = u(1.95, 0.19) - u(2.23, 0.38)
+    const surprised = u(2.14, 0.18) - u(4.56, 0.23)
+    const colour = t >= 5.05 && t < 9.83 ? 1 + Math.floor((t - 5.05) / 0.75) : 0
+    const key = colour ? round + '-' + Math.min(3, colour) : 'mint'
+    if (key !== palette) {
+      palette = key
+      paths.forEach(
+        (p, i) => (p.style.stroke = colour ? C1[(i + round * 3 + Math.min(3, colour) * 3) % 8] : ''),
+      )
+      kick.style.stroke = paths[3].style.stroke
+    }
+    letters.forEach((g, i) => {
+      const origin = i === 4 ? 48 : 28
+      const hop = bump(0.08 + i * 0.115, 0.56) + bump(10.38 + (7 - i) * 0.109, 0.57)
+      const recoil = i >= 4 ? bump(2.1 + (i - 4) * 0.112, 0.52) : 0
+      const wobble = bump(4.97 + i * 0.09, 1.65) * Math.sin(t * 10 + i)
+      const shove = i === 3 ? wind : 0
+      const bounce = i === 4 ? surprised : 0
+      const dx = -shove * 9 + recoil * 10
+      const dy = hop * -31 - recoil * 24 - bounce * 5 + wobble * 10
+      const tilt = hop * (i % 2 ? 10 : -10) + recoil * 12 - shove * 14 + wobble * 7
+      g.setAttribute(
+        'transform',
+        `translate(${L[i][1] + origin + dx} ${100 + dy}) rotate(${tilt}) scale(${1 - 0.07 * hop} ${1 + 0.13 * hop + 0.14 * bounce}) translate(${-origin} -100)`,
+      )
+    })
+    const foot = u(1.49, 0.24) - u(2.48, 0.22)
+    kick.style.opacity = foot
+    if (foot > 0) {
+      // Shorten the descender so the animated leg grows from q itself.
+      paths[3].setAttribute('d', L[3][0].replace('V138', 'V' + (138 - 37 * foot)))
+      const x = 264 - 35 * wind + 25 * snap,
+        y = 137 - 12 * wind - 36 * snap
+      leg.setAttribute('d', `M${262 - wind * 9} 100 Q${257 + 15 * snap} ${125 + 12 * wind} ${x} ${y}`)
+      shoe.setAttribute('d', `M${x} ${y}l${14 * foot} ${-6 * snap}`)
+    } else paths[3].setAttribute('d', L[3][0])
+    const flash = bump(2.1, 0.34)
+    move(impact, 291, 99, 12, flash)
+    const blink = bump(2.83, 0.14) + bump(3.94, 0.16) + bump(4.44, 0.12)
+    const gazeX = -9 * u(2.39, 0.13) + 18 * u(3.03, 0.15) - 18 * u(3.69, 0.13) + 9 * u(4.18, 0.16)
+    const shock = bump(2.12, 0.52)
+    move(
+      face,
+      326 + shock * 9,
+      -1 - 24 * shock,
+      shock * 9,
+      surprised * 1.05,
+      surprised * (1 - 0.94 * blink),
+    )
+    gaze.forEach((p) => move(p, gazeX, 2 - shock * 7))
+
+    // The same two leaves close into a paint brush. Its tip drives the mask.
+    const protest = bump(5.36, 1.48)
+    move(complaint, -24, -9, 14, protest)
+    const morph = u(6.55, 0.66) - u(10.04, 0.69)
+    const sweep = u(7.25, 2.52)
+    const away = u(6.54, 0.71) - u(9.77, 1.05)
+    const back = u(9.77, 1.05)
+    const brushX = -18 + 573 * sweep
+    const stroke = Math.sin(sweep * 9 * Math.PI)
+    const x = mix(-97, brushX, away)
+    const y = mix(86, 13 + stroke * 17, away) - bump(6.55, 0.7) * 50 - bump(9.77, 1.05) * 37
+    const angle = protest * Math.sin(t * 20) * 22 + 180 * morph + stroke * 12 + 10 * bump(10.73, 0.51)
+    const width = 59 - 25 * morph
+    const d = `M0 4 C${-42 + 7 * morph} 7 ${-width} ${-20 - 2 * morph} ${-width} -65 C${-17 + 17 * morph} ${-67 + 6 * morph} 4 -39 0 4Z`
+    blades.forEach((p) => p.setAttribute('d', d))
+    move(bud, x, y, angle, 1 + 0.11 * protest - 0.14 * back * (1 - back), 1 + 0.08 * bump(0.05, 1))
+    band.style.opacity = bristles.style.opacity = morph
+    clip.setAttribute('width', t >= 7.25 && t < 9.83 ? Math.max(0, brushX + 10) : 0)
+    specks.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0
+    if (sweep > 0 && sweep < 1) {
+      Array.from(specks.children).forEach((p, i) => {
+        const f = (sweep * 10 + i / 3) % 1
+        move(p, brushX - 19 - f * 51, 86 + Math.sin(i * 2 + f * 5) * 44, 0, 1 - f)
+      })
+    }
+  }
+  render(0)
+  return render
+}
+
+const players = new Map([
+  [brand, makeCast(brand, 'header-mint')],
+  [dock, makeCast(dock, 'dock-mint')],
+])
+let tickId,
+  prevTime,
+  elapsed = 0
+function tick(now) {
+  tickId = 0
+  if (document.hidden || reduced.matches || intro) {
+    prevTime = 0
+    return
+  }
+  const target = dock.classList.contains('ready') ? dock : scrollY < brand.offsetHeight + 40 ? brand : null
+  if (!target) {
+    prevTime = 0
+    return
+  }
+  if (!prevTime || now - prevTime >= 31) {
+    if (prevTime) elapsed += Math.min(150, now - prevTime) / 1000
+    prevTime = now
+    players.get(target)(elapsed)
+  }
+  tickId = requestAnimationFrame(tick)
+}
+function startLoop() {
+  if (!tickId) tickId = requestAnimationFrame(tick)
+}
+addEventListener('scroll', startLoop, { passive: true })
+document.addEventListener('visibilitychange', startLoop)
+reduced.addEventListener('change', () => {
+  if (reduced.matches) players.forEach((render) => render(0))
+  else startLoop()
+})
+startLoop()
+if ((!location.hash || location.hash === '#top') && !scrollY && !reduced.matches) begin()
 else endIntro()

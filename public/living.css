@@ -26,19 +26,13 @@
 .night .pq-intro {
   background: radial-gradient(ellipse at 50% 48%, #0e3134, #061724 80%);
 }
-.pq-skip {
-  position: absolute;
-  right: 5vw;
-  top: max(24px, env(safe-area-inset-top));
-  padding: 12px 20px;
-  font-size: 14px;
-  color: var(--ink);
-  border-radius: 30px;
-  border: 1px solid var(--line);
-  font-weight: 600;
+html.pq-opening,
+html.pq-opening body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
-.pq-skip:hover {
-  background: #15bc9022;
+.pq-intro {
+  touch-action: pinch-zoom;
 }
 svg.pq-word {
   width: min(86vw, 620px, 110vh);
@@ -79,7 +73,7 @@ svg.pq-leaf {
   display: flex;
   align-items: center;
   gap: 4px;
-  width: clamp(139px, 11.6vw, 183px);
+  width: clamp(166px, 15.3vw, 226px);
   color: #078462;
 }
 .night .pq-brand {
@@ -121,7 +115,7 @@ svg.pq-leaf {
   stroke: none;
 }
 .pq-dock svg.pq-word {
-  width: 82px;
+  width: 102px;
   stroke: currentColor;
 }
 .night .pq-dock {
@@ -149,12 +143,12 @@ svg.pq-leaf {
 }
 @media (max-width: 860px) {
   .pq-brand {
-    width: 130px;
+    width: clamp(134px, 38vw, 176px);
   }
 }
 @media (max-width: 390px) {
   .pq-brand {
-    width: 110px;
+    width: clamp(108px, calc(93vw - 190px), 148px);
   }
   .bottom {
     flex-wrap: wrap;
@@ -166,5 +160,26 @@ svg.pq-leaf {
   .art:not(.rendered) .controls,
   #replant {
     display: none;
+  }
+}
+
+.pq-brand .pq-mark,
+.pq-dock .pq-mark {
+  visibility: hidden;
+}
+.pq-brand .pq-word,
+.pq-dock .pq-word {
+  pointer-events: none;
+}
+.pq-brand .pq-word path,
+.pq-dock .pq-word path {
+  transition: none;
+}
+.pq-dock {
+  top: max(17px, env(safe-area-inset-top));
+}
+@media (min-width: 861px) and (max-width: 1050px) {
+  .pq-brand {
+    width: 144px;
   }
 }

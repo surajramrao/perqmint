@@ -10,7 +10,7 @@ const groups=[
  ['code','Custom software','Custom software','Workflow automation|Analytics dashboards|API integration|Cloud infrastructure|Custom business software']
 ]
 const sectors={
- 'Cafés':'Let guests scan a table QR, order at their own pace and pay at the counter. Send each order straight to the kitchen and track repeat visits.',
+ 'Cafés':'Guests order by scanning a table QR code and pay at the counter. Each order appears on the kitchen screen and the owner’s dashboard, where owners can track sales, repeat visits and rewards.',
  'Restaurants':'Route orders to the right kitchen station, split bills and check which dishes sold out before dinner.',
  'Salons':'Match appointments to available stylists, send reminders and bring regulars back for their next visit.',
  'Schools':'Connect admissions, attendance and fee receipts so teachers and parents see the same information.',

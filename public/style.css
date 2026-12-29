@@ -327,3 +327,10 @@ dialog .close:hover{transform:rotate(90deg)}
 .shot{z-index:1;text-shadow:0 1px 6px #001519a6}
 .scrub{z-index:2}
 @media(max-width:480px){.sliphead{font-size:2.65cqw}.slip strong{font-size:4.5cqw}.screen .shot{font-size:clamp(17px,6cqw,24px)}}
+
+footer .sector-link{text-underline-offset:.18em;text-decoration:underline;color:#85f6d2}
+footer .bottom{margin-top:clamp(36px,5vw,72px);padding-top:23px}
+footer .signature{margin:clamp(28px,4vw,60px) 0 0;text-align:center;color:#f3fff9;font:500 clamp(21px,3.65vw,57px)/1.25 Manrope,Arial,sans-serif;letter-spacing:-.05em}
+footer .signature span{display:inline-block}
+footer .signature em{font-weight:800}
+@media(max-width:720px){footer .signature{text-align:left}footer .signature span{display:block}}

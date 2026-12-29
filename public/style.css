@@ -132,3 +132,6 @@ dialog{padding:26px 20px}.quick button{padding:10px 13px}
 }
 @media(max-width:375px){.hero .actions{gap:12px}.hero .actions .pill,.explore{font-size:13px}.rail a{font-size:13px}.brand img{width:115px}.talk{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+canvas,.poster{transform:translateY(-1.8%) scale(.94)}
+.one{left:7%}.two{right:3%}
+h1{word-spacing:.03em}

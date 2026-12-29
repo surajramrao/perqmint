@@ -12,8 +12,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm ci && npm run build
@@ -30,3 +30,14 @@ jobs:
           cli="$RUNNER_TEMP/cloudflare/node_modules/.bin/wrangler"
           "$cli" pages project create perqmint --production-branch main || echo "Trying existing Pages project"
           "$cli" pages deploy dist --project-name perqmint --branch main
+      - name: Smoke test live production assets
+        run: |
+          for asset in index.html scene.js app.js perqmint.svg style.css loop.webp; do
+            url="https://perqmint.pages.dev/${asset#index.html}?build=$GITHUB_SHA"
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --max-time 12 "$url" -o /tmp/live-file && cmp -s "dist/$asset" /tmp/live-file; then break; fi
+              sleep 3
+            done
+            cmp "dist/$asset" /tmp/live-file
+          done
+          echo 'Production smoke tests passed'

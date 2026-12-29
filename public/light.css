@@ -1,0 +1,53 @@
+/* Perqmint • light and after dark */
+.reading{position:fixed;z-index:20;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#009e72,#32ffbe,#9f88ff);transform-origin:left;pointer-events:none;box-shadow:0 0 10px #37ffc999}
+body{background:linear-gradient(132deg,#f0fbf7,#f7f7ff 55%,#ecfbf6)}
+.cover{background:radial-gradient(ellipse 55% 76% at 81% 48%,#bcf9e4,transparent 88%),linear-gradient(119deg,#effaf7,#f3f3ff)}
+.hero{isolation:isolate}
+.veil{position:absolute;inset:-12% -22%;z-index:-1;pointer-events:none;opacity:.36;mask-image:linear-gradient(90deg,transparent 27%,#000 61%)}
+.veil svg{width:100%;height:100%;stroke:none;overflow:visible}
+.light-switch{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid #00896342;margin-left:10px;flex:none}
+.light-switch:hover{transform:rotate(22deg);background:#31e4ae30}
+header .talk{margin-left:auto}
+header nav{margin:auto}
+header nav+.talk{margin-left:0}
+.ticker{overflow:clip;background:#b3fade;color:#033d31;padding:.9em 0;border-block:1px solid #62dab1}
+.ticker>div{display:flex;width:max-content;gap:.56em;font:650 clamp(33px,5vw,85px)/1.22 Manrope;letter-spacing:-.06em}
+.ticker span:before{content:"✦";font-family:Arial;color:#00946e;display:inline-block;margin:0 .58em 0 .1em}
+.ticker span:nth-child(even){color:#097b61}
+.night{color-scheme:dark;--ink:#f1fffe;--mint:#63ffcc;--muted:#c2d7e1;--line:#34505c;background:#061724}
+.night body{color:#f1fffe;background:radial-gradient(ellipse 85% 29% at 0 68%,#102e43,transparent),#061724}
+.night .cover{background:radial-gradient(ellipse 40% 60% at 75% 51%,#067464,#07384388 62%,transparent),radial-gradient(ellipse 49% 70% at 104% 25%,#433285,transparent),linear-gradient(120deg,#061d26,#071326)}
+.night .brand img{filter:brightness(0) invert(1)}
+.night .veil{opacity:.93;filter:drop-shadow(0 0 6px #39ffcc60)}
+.night .grid{background:radial-gradient(#b2ffed77 .8px,transparent 1px) center/25px 25px}
+.night .orb{box-shadow:0 0 24px #2ef9bc97,inset 0 0 6px #e2fff9}
+.night h1 em,.night h2 em{color:#6affe0;text-shadow:0 0 28px #10ffba50}
+.night .controls,.night .bottom,.night footer p,.night small{color:#c6dbe6}
+.night .kicker,.night .guide-links a,.night #faq a,.night .instagram,.night footer .sector-link{color:#78ffdb}
+.night .kicker i{background:#71ffce;border-color:#1a5a50;box-shadow:0 0 13px #26ffbca6}
+.night .light-switch,.night .talk,.night .quick button,.night details button,.night dialog #email{background:#10313e;color:#eaffff;border:1px solid #46737a}
+.night .pill.primary,.night [data-industry],.night .quick [aria-pressed=true],.night details button:hover,.night .quick button:hover,.night .talk:hover{background:linear-gradient(110deg,#95ffd6,#37f7c0);color:#03251f;box-shadow:0 0 26px #0cfeb633;border-color:transparent}
+.night .primary:hover,.night [data-industry]:hover{box-shadow:0 0 32px #39ffc37a}
+.night .rail{border-color:#507981}
+.night nav.open,.night dialog,.night .paper,.night .close{background:#0c2332;color:#efffff}
+.night select,.night textarea,.night .paper select,.night .paper textarea{background:#102f40;border:1px solid #48727a;color:#efffff}
+.night textarea::placeholder{color:#b5c9d5}
+.night #industries{background:radial-gradient(ellipse at 83% 42%,#2a3060,transparent 68%),linear-gradient(120deg,#0b3238,#0a1527)}
+.night .chooser article{outline:1px solid #70ffe64d;box-shadow:0 0 54px #28ffbc1c}
+.night .ticker{background:#062b32;border-color:#386965;color:#70ffd1}
+.night .ticker span:before{color:#cdb8ff}
+.night .ticker span:nth-child(even){color:#e9fffc}
+.night footer{background:radial-gradient(ellipse at bottom left,#09483f,transparent 65%),#04141f}
+.night :focus-visible{outline-color:#7affdb}
+@media(max-width:860px){header nav+.talk{margin-left:auto}.light-switch{width:38px;height:38px;margin-left:7px}}
+@media(min-width:861px) and (max-width:1020px){header nav{gap:16px;font-size:14px}.talk{padding-inline:14px;gap:7px}}
+@media(max-width:720px){
+ .veil{inset:27% -34% -8%;mask-image:linear-gradient(transparent,#000 42%)}
+ .night .cover{background:radial-gradient(ellipse 68% 34% at 56% 61%,#036858,transparent 97%),radial-gradient(ellipse 67% 45% at 104% 35%,#28245d,transparent),#061827}
+ .cover:not(.night .cover){background:radial-gradient(ellipse 80% 46% at 60% 62%,#c4f9e5,transparent),linear-gradient(130deg,#f2faf9,#f0f1ff)}
+}
+@media(max-width:390px){header.wrap{width:93%}.brand img{width:110px}#menu{padding-left:10px}.talk{padding:0 10px;gap:5px}.light-switch{margin-left:5px}}
+.night .guide a,.night .guide summary::marker{color:#78ffdb}
+.night .guide nav a,.night .guide .example{background:#103343}
+.night .guide p{color:#c2d7e1}
+.night .guide details{border-color:#34505c}

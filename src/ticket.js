@@ -59,7 +59,7 @@ export function ticket($,dialog){
 export function wake(hero){
  let last=0,n=0
  function scatter(e){
-  if(reduced.matches||e.target.closest('a,button')||performance.now()-last<42||n>17)return
+  if(reduced.matches||e.target.closest('a,button,canvas')||performance.now()-last<42||n>17)return
   last=performance.now()
   const rect=hero.getBoundingClientRect()
   const x=e.clientX-rect.left,y=e.clientY-rect.top

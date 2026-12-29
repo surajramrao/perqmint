@@ -75,16 +75,70 @@ function start(){
   scene.add(rim)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let stopped=reduced.matches,visible=true,t=0,last=0,yaw=0,pitch=0,drag=null,scroll=0,frame=0
+  // View-space contact in world units, shared by all instanced fins.
+  const point=new T.Vector3(),target=new T.Vector2()
+  const night={value:0}
+  let contact=false,spring=0,pressUntil=0
+  loop.material.onBeforeCompile=shader=>{
+    shader.uniforms.contactPoint={value:point}
+    shader.uniforms.afterDark=night
+    shader.vertexShader='uniform vec3 contactPoint; varying float proximity;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      vec4 mvPosition=modelViewMatrix * instanceMatrix * vec4(transformed,1.);
+      vec2 delta=mvPosition.xy-contactPoint.xy;
+      float dist=length(delta);
+      proximity=contactPoint.z*(1.-smoothstep(.04,.91,dist));
+      mvPosition.xy+=delta*(.58*proximity);
+      mvPosition.z-=.36*proximity;
+      gl_Position=projectionMatrix*mvPosition;
+    `)
+    shader.fragmentShader='uniform float afterDark; varying float proximity;\n'+shader.fragmentShader.replace('#include <colorspace_fragment>',`
+      #include <colorspace_fragment>
+      vec3 base=gl_FragColor.rgb;
+      vec3 tint=mix(vec3(.04,1.,.81),vec3(.32,.52,1.),smoothstep(-.8,.65,normal.x)*.78);
+      gl_FragColor.rgb=mix(base,base*tint,afterDark*.96)+proximity*vec3(.27,.12,.34);
+    `)
+  }
+  function lighting(){
+    night.value=document.documentElement.classList.contains('night')?1:0
+    renderer.toneMappingExposure=night.value ? .79 : 1
+    request()
+  }
+  new MutationObserver(lighting).observe(document.documentElement,{attributeFilter:['class']})
+  lighting()
+  function feel(e){
+    if(!e.isPrimary)return
+    const rect=canvas.getBoundingClientRect()
+    target.set(((e.clientX-rect.left)/rect.width*2-1)*camera.right,(1-2*(e.clientY-rect.top)/rect.height)*camera.top)
+    if(!contact&&point.z<.02)point.set(target.x,target.y,0)
+    if(e.type==='pointerdown')pressUntil=performance.now()+180
+    contact=true
+    request()
+  }
+  canvas.addEventListener('pointerdown',feel)
+  canvas.addEventListener('pointermove',feel)
+  function release(){contact=false;request()}
+  canvas.addEventListener('pointerleave',release)
+  canvas.addEventListener('pointerup',release)
+  canvas.addEventListener('pointercancel',release)
+  addEventListener('blur',release)
   function paint(now=0){
     frame=0
     if(!visible || document.hidden) return
     if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
+    const dt=Math.max(.001,Math.min(.033,(now-last)*.001))
+    const blend=1-Math.exp(-dt*26)
+    point.x+=(target.x-point.x)*blend
+    point.y+=(target.y-point.y)*blend
+    const goal=(contact||now<pressUntil)?(reduced.matches ? .35 : 1):0
+    spring=(spring+(goal-point.z)*360*dt)*Math.exp(-dt*19)
+    point.z+=spring*dt
+    if(Math.abs(point.z-goal)+Math.abs(spring)<.003){point.z=goal;spring=0}
     last=now
     loop.rotation.set(.42+pitch+.11*Math.sin(t*.51)+scroll*.7,-.49+yaw+.12*Math.sin(t*.43),.49+.12*t+scroll*.48,'YXZ')
     loop.position.y=.06*Math.sin(t*1.2)+.04
     renderer.render(scene,camera)
     area.classList.add('rendered')
-    if(!stopped&&!drag) request()
+    if(now<pressUntil||(!stopped&&!drag)||point.z!==goal||(contact&&Math.hypot(target.x-point.x,target.y-point.y)>.003)) request()
   }
   function request(){if(!frame)frame=requestAnimationFrame(paint)}
   const resize=()=>{
@@ -100,7 +154,7 @@ function start(){
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
   document.addEventListener('visibilitychange',request)
-  addEventListener('scroll',()=>{if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
+  addEventListener('scroll',()=>{if(contact&&!drag)release();if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0 || drag)return
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
@@ -108,7 +162,8 @@ function start(){
   }
   canvas.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return
-    const speed=e.pointerType==='touch' ? .013 : .008
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10)return
+    const speed=e.pointerType==='touch' ? .009 : .006
     yaw=drag.yaw+(e.clientX-drag.x)*speed
     pitch=drag.pitch+(e.clientY-drag.y)*speed
     request()

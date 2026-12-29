@@ -51,3 +51,45 @@ header nav+.talk{margin-left:0}
 .night .guide nav a,.night .guide .example{background:#103343}
 .night .guide p{color:#c2d7e1}
 .night .guide details{border-color:#34505c}
+
+.ticker{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab}
+.ticker:active{cursor:grabbing}
+.ticker>div{will-change:transform}
+.ticker span{white-space:nowrap}
+.night .poster{filter:sepia(1) saturate(6) hue-rotate(114deg) brightness(.83)}
+.steps{gap:clamp(16px,2vw,34px)}
+.steps>div,.night .steps>div{position:relative;border:1px solid var(--line);border-radius:26px;padding:0 clamp(19px,2vw,32px) 32px;overflow:hidden;isolation:isolate;align-self:stretch;background:linear-gradient(155deg,#4cdab11c,transparent 60%)}
+.steps>div:nth-child(2){background:linear-gradient(155deg,#9678ff21,transparent 65%)}
+.steps h3{margin-top:13px}
+.steps .model{width:100%;height:clamp(162px,16vw,230px);margin:12px 0 20px;display:block;stroke:none;overflow:visible;filter:drop-shadow(0 4px 14px #06cdaf52);transform:perspective(460px) rotateY(var(--tilt,0deg));transition:transform .5s}
+.model g{transform-origin:center;transform-box:fill-box}
+.steps>div:before,#catalog details:before,#faq details:before,.tide:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 210px 160px at var(--spot,50%) 25%,#3bebbe29,transparent);opacity:0;transition:opacity .4s}
+:is(.steps>div,#catalog details,#faq details,.tide):is(:hover,:focus-within,:active):before{opacity:1}
+#catalog details,#faq details{position:relative}
+#catalog summary,#faq summary{transition:padding-left .35s,color .35s}
+:is(#catalog,#faq) summary:hover{padding-left:9px}
+.tide{width:100%;height:clamp(106px,12vw,200px);position:relative;mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);margin:14px 0 -10px;overflow:hidden}
+.tide svg{width:100%;height:100%;stroke:none;filter:drop-shadow(0 0 6px #47efbd66)}
+.tide g+g{transform:translateY(165px) scaleY(-1)}
+footer .bottom{margin-top:0}
+@media(prefers-reduced-motion:no-preference){
+ .playing .model g{animation:trace 19s linear infinite}
+ .steps>div:nth-child(2).playing .model g{animation:fold 4s ease-in-out infinite alternate}
+ .steps>div:nth-child(3).playing .model g{animation:swing 6s ease-in-out infinite alternate}
+ .steps>div:is(:hover,:active) .model{scale:1.09}
+ .steps>div:nth-child(2) .model path{transition:translate .55s}
+ .steps>div:nth-child(2):is(:hover,:active) path:nth-child(-n+7){translate:0 -10px}
+ .steps>div:nth-child(2):is(:hover,:active) path:nth-child(n+8){translate:0 10px}
+ .tide.playing g{animation:surf 11s ease-in-out infinite alternate}
+ .tide.playing g+g{animation:undertow 9s ease-in-out infinite alternate}
+ .tide svg{transition:scale .6s;transform-origin:var(--spot,50%) center}
+ .tide:is(:active,:hover) svg{scale:1.15 1.35}
+ :is(#catalog,#faq) details[open]>:not(summary){animation:unfold .36s ease-out}
+ @keyframes unfold{from{opacity:0;transform:translateY(-10px)}}
+ @keyframes trace{to{transform:rotate(360deg)}}
+ @keyframes fold{from{transform:skewY(-8deg) scaleY(.8)}to{transform:skewY(9deg) scaleY(1.08)}}
+ @keyframes swing{from{transform:rotate(-22deg)}to{transform:rotate(45deg)}}
+ @keyframes surf{from{transform:translateX(-150px)}to{transform:translateX(220px)}}
+ @keyframes undertow{from{transform:translate(220px,175px) scaleY(-1)}to{transform:translate(-220px,175px) scaleY(-1)}}
+}
+@media(max-width:720px){.steps div+div{margin-top:16px}.tide svg{width:155%}}

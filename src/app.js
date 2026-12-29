@@ -53,21 +53,55 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)})
 const industry=$('#industry'),type=$('#type'),service=$('#service'),dialog=$('dialog')
 fill(industry,names)
-fill(type,['Other / tell us below',...names])
+fill(type,['Other',...names])
 fill(service,['Help me choose',...groups.flatMap(g=>g[3].split('|'))])
-function draft(){
- const message=['Hello Perqmint! I’d like to discuss a project.',type.selectedIndex?'Business: '+type.value:'','Service: '+service.value,$('#note').value.trim()].filter(Boolean).join('\n')
- $('#wa').href='https://wa.me/918669094204?text='+encodeURIComponent(message)
- $('#email').href='mailto:surajatkari.work@gmail.com?subject=Project%20enquiry&body='+encodeURIComponent(message)
-}
 wake($(".hero"))
 const launch=ticket($,dialog)
+const form=$('#enquiry'),thanks=$('#thanks'),problem=$('#problem'),send=$('#send')
+const fields=form.elements
 function start(which='',business=''){
- if(which)service.value=which
- if(business)type.value=business
- draft();launch()
+ if(!send.disabled){
+  if(form.hidden){form.hidden=false;thanks.hidden=true;$('#title').textContent='Tell us what you need.'}
+  if(which)service.value=which
+  if(business)type.value=business
+ }
+ launch()
 }
-dialog.oninput=draft
+$('#thanks button').onclick=()=>dialog.close()
+form.oninput=e=>{e.target.setCustomValidity('');problem.textContent=''}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(send.disabled)return
+ const data=Object.fromEntries(new FormData(form))
+ for(const key of Object.keys(data))data[key]=data[key].trim()
+ if(!data.name)fields.namedItem('name').setCustomValidity('Enter your name.')
+ if(!/^\+?[0-9 ()-]+$/.test(data.mobile)||!/^\d{10,15}$/.test(data.mobile.replace(/\D/g,'')))
+   fields.mobile.setCustomValidity('Enter 10 to 15 digits, including your country code if needed.')
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))fields.email.setCustomValidity('Enter a valid email address.')
+ if(!data.requirements)fields.requirements.setCustomValidity('Tell us what you need.')
+ if(!form.reportValidity())return
+ problem.textContent=''
+ send.disabled=true
+ send.querySelector('span').textContent='Sending…'
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),18000)
+ try{
+  const response=await fetch(form.action,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'},signal:controller.signal})
+  if(!response.ok||(await response.json()).received!==true)throw Error()
+  form.reset()
+  form.hidden=true
+  thanks.hidden=false
+  $('#title').textContent='Enquiry received.'
+  dialog.scrollTop=0
+  if(dialog.open)thanks.focus({preventScroll:true})
+ }catch{
+  problem.textContent='We couldn’t confirm your enquiry. Please try again in a moment.'
+ }finally{
+  clearTimeout(timer)
+  send.disabled=false
+  send.querySelector('span').textContent='Submit enquiry'
+ }
+}
 dialog.onclick=e=>{if(e.target===dialog&&!dialog.matches(':hover'))dialog.close()}
 document.querySelectorAll('[data-start]').forEach(el=>el.onclick=()=>start())
 $('[data-industry]').onclick=()=>start('',industry.value)
@@ -107,3 +141,6 @@ industry.onchange=()=>show();show(false)
 const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');reveal.unobserve(e.target)}}))
 document.querySelectorAll('.block').forEach(el=>reveal.observe(el))
 
+
+
+if(location.hash==='#enquiry')start()

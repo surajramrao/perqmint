@@ -21,7 +21,7 @@ export function ticket($,dialog){
  dialog.append(ticket,page)
  const tag=ticket.querySelector('.tagline'),jet=$('.jet')
  function update(){
-  tag.textContent=$('#type').selectedIndex?$('#type').value:$('#service').selectedIndex?$('#service').value:'Your project brief'
+  tag.textContent=$('#type').selectedIndex?$('#type').value:$('#service').selectedIndex?$('#service').value:'Free consultation'
   if(!reduced.matches&&dialog.open)jet.animate([{scale:'1',rotate:'0deg'},{scale:'1.14',rotate:'-9deg'},{scale:'1',rotate:'0deg'}],{duration:460})
  }
  dialog.addEventListener('change',update)
@@ -77,3 +77,4 @@ export function wake(hero){
  hero.addEventListener('pointermove',scatter,{passive:true})
  hero.addEventListener('pointerdown',scatter,{passive:true})
 }
+

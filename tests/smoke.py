@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path='/tmp/screen'+str(w)+'.png')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        assert page.locator('details button').count()==30
+        assert page.locator('#catalog details button').count()==30
         assert page.locator('#industry option').count()==32
         assert page.locator('.poster').evaluate('el=>el.naturalWidth>0')
         if w<=860:page.click('#menu')
@@ -27,9 +27,23 @@ with sync_playwright() as pw:
         assert page.locator('.jet').is_visible()
         assert page.locator('#type').input_value()=='Hardware stores'
         page.fill('#note','Stock & pricing')
-        assert '918669094204' in page.get_attribute('#wa','href')
-        assert 'surajatkari.work@gmail.com' in page.get_attribute('#email','href')
-        assert 'Stock%20%26%20pricing' in page.get_attribute('#wa','href')
+        assert not page.locator('a[href^="mailto:"],a[href*="wa.me"]').count()
+        page.fill('[name="name"]','Test Owner')
+        page.fill('[name="email"]','owner@example.com')
+        page.fill('[name="mobile"]','123')
+        page.click('#send')
+        assert page.locator('#enquiry').is_visible()
+        page.fill('[name="mobile"]','+91 98765 43210')
+        page.route('**/api/enquiry',lambda route:route.fulfill(json={'received':False},status=502))
+        page.click('#send')
+        page.wait_for_selector('#problem:not(:empty)')
+        assert page.locator('#note').input_value()=='Stock & pricing'
+        page.unroute('**/api/enquiry')
+        page.route('**/api/enquiry',lambda route:route.fulfill(json={'received':True}))
+        page.click('#send')
+        page.wait_for_selector('#thanks')
+        assert '24 hours' in page.locator('#thanks').inner_text()
+        page.unroute('**/api/enquiry')
         page.keyboard.press("Escape")
         page.click('.rail a[href="#group-pay"]')
         page.click('#group-pay button:first-child')
@@ -38,3 +52,4 @@ with sync_playwright() as pw:
         print(w,'passed',flush=True)
     assert not errors,errors
     browser.close()
+

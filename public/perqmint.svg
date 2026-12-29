@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1382 368" fill="#05bd88">
+<title>Perqmint</title>
+<defs>
+ <linearGradient id="a" x1="0" x2=".93" y1=".45" y2=".9"><stop stop-color="#00c88d"/><stop offset="1" stop-color="#009769"/></linearGradient>
+ <linearGradient id="b"><stop stop-color="#001e16"/><stop offset=".25" stop-color="#00422f"/><stop offset="1" stop-color="#003824"/></linearGradient>
+</defs>
+<path fill="url(#b)" d="M86 201H161C229 201 303 190 309 140C309 213 249 269 166 269H86Z"/>
+<path fill="#006447" d="M0 290L92 201V304L0 367Z"/>
+<path fill="url(#a)" d="M0 292V165C0 74 74 4 167 4C197 4 227 11 248 25Q233 50 200 53Q249 58 255 112Q260 77 286 63Q309 95 309 140C309 185 254 199 166 199C200 199 228 172 228 139C228 106 201 82 165 82C125 82 92 114 92 155V205Z"/>
+<path fill="#003f2c" d="M92 205Q99 199 115 199H166V219H92Z"/>
+<path d="M256 0Q267 44 311 52Q254 57 256 0Z"/>
+<g fill="#062a23" fill-rule="evenodd" transform="translate(380 72)">
+<path d="M0 0H75C160 0 162 121 75 121H45V175H0ZM45 39V83H72C102 83 102 39 72 39Z"/>
+<path transform="translate(140 43)" d="M132 79H41C45 105 79 111 91 89L130 93C113 155 0 151 0 68C0 -21 144 -26 132 79ZM41 54H92C87 24 47 24 41 54Z"/>
+<path transform="translate(280 43)" d="M0 3H40V19Q54 0 81 0V40Q41 39 41 74V132H0Z"/>
+<path transform="translate(362 43)" d="M98 3H139V187H97V123C60 155 0 130 0 68S62 -16 98 13ZM69 37C31 37 31 99 69 99S108 37 69 37Z"/>
+<path transform="translate(513 43)" d="M0 3H40V14C57 -5 91 -4 109 17C136 -15 199 -2 199 52V132H158V60C158 29 120 29 120 60V132H79V60C79 29 41 29 41 60V132H0Z"/>
+<circle cx="743" cy="13" r="22"/><path d="M723 46H764V175H723Z"/>
+<path transform="translate(779 43)" d="M0 3H40V14C68 -12 125 -2 125 53V132H84V61C84 29 41 29 41 61V132H0Z"/>
+<path transform="translate(911 14)" d="M19 0H60V32H89V67H60V110Q60 127 89 121V162Q19 172 19 119V67H0V32H19Z"/>
+</g></svg>

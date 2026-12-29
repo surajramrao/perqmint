@@ -1,0 +1,121 @@
+import * as T from 'three'
+
+// A high dynamic range studio with long softboxes reflected in the edges.
+function studio() {
+  const w=512,h=256, pixels=new Float32Array(w*h*4)
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const u=x/w,v=y/h
+    const soft=(c,s)=>Math.exp(-(((u-c)/s)**2))
+    const l=.045+(.24+1.1*v)*(.5+.5*Math.cos(15*u))+
+      5*soft(.08,.04)+7*soft(.48,.016)+3*soft(.72,.05)+
+      4*Math.exp(-(((v-.73)/.077)**2)) + 2*soft(.92,.014)
+    pixels.set([l*.86,l,l*.96,1],(y*w+x)*4)
+  }
+  const map=new T.DataTexture(pixels,w,h,T.RGBAFormat,T.FloatType)
+  map.mapping=T.EquirectangularReflectionMapping
+  map.needsUpdate=true
+  return map
+}
+
+function makeLoop(){
+  // One rounded glass fin, swept around a tilted, twisting closed path.
+  const outline=new T.Shape()
+  const a=.86,b=.45,r=.185
+  outline.moveTo(-a+r,-b)
+  outline.lineTo(a-r,-b);outline.quadraticCurveTo(a,-b,a,-b+r)
+  outline.lineTo(a,b-r);outline.quadraticCurveTo(a,b,a-r,b)
+  outline.lineTo(-a+r,b);outline.quadraticCurveTo(-a,b,-a,b-r)
+  outline.lineTo(-a,-b+r);outline.quadraticCurveTo(-a,-b,-a+r,-b)
+  const g=new T.ExtrudeGeometry(outline,{depth:.041,bevelThickness:.017,bevelSize:.017,bevelSegments:2,curveSegments:6})
+  g.center()
+  const mat=new T.MeshPhysicalMaterial({metalness:.49,roughness:.17,clearcoat:.88,clearcoatRoughness:.11,
+    emissive:0x004331,emissiveIntensity:.16,envMapIntensity:.72})
+  const count=92, ring=new T.InstancedMesh(g,mat,count)
+  const axis=new T.Vector3(0,0,1), p=new T.Object3D()
+  for(let i=0;i<count;i++){
+    const t=i/count*Math.PI*2
+    const R=1.52+.075*Math.cos(3*t+.8)
+    p.position.set(R*Math.cos(t),R*Math.sin(t),.35*Math.sin(2*t+.45))
+    const tangent=new T.Vector3(-Math.sin(t),Math.cos(t),.46*Math.cos(2*t+.45)).normalize()
+    const radial=new T.Vector3(Math.cos(t),Math.sin(t),0)
+    p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(radial,tangent.clone().cross(radial),tangent))
+    p.rotateOnAxis(axis,1.5*t+.4)
+    p.updateMatrix()
+    ring.setMatrixAt(i,p.matrix)
+    const m=.5+.5*Math.sin(2*t-.58)
+    const color=new T.Color('#00564b').lerp(new T.Color('#22dcaa'),m*m).lerp(new T.Color('#adffde'),Math.pow(m,6)*.85)
+    ring.setColorAt(i,color)
+  }
+  ring.castShadow=ring.receiveShadow=true
+  return ring
+}
+function start(){
+  const area=document.querySelector('.art'), canvas=area.querySelector('canvas')
+  const ctx=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
+  if(!ctx) return
+  const renderer=new T.WebGLRenderer({canvas,context:ctx,alpha:true,antialias:true})
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  const scene=new T.Scene(), camera=new T.OrthographicCamera(-3,3,3,-3,.1,28)
+  camera.position.z=10
+  scene.environment=studio()
+  const loop=makeLoop()
+  scene.add(loop,new T.HemisphereLight(0xe0fff4,0x334541,.47))
+  const light=new T.DirectionalLight(0xf5fffd,2.25)
+  light.position.set(-3,6,4)
+  light.castShadow=true
+  light.shadow.mapSize.set(1024,1024)
+  Object.assign(light.shadow.camera,{left:-2.9,right:2.9,bottom:-2.9,top:2.9,near:.5,far:15})
+  light.shadow.normalBias=.012
+  scene.add(light)
+  const rim=new T.DirectionalLight(0x85ffe2,1.8)
+  rim.position.set(4,2,-2)
+  scene.add(rim)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const pause=area.querySelector('button')
+  let stopped=reduced.matches,visible=true,t=0,last=0,yaw=0,pitch=0,drag=null,scroll=0,frame=0
+  function paint(now=0){
+    frame=0
+    if(!visible || document.hidden) return
+    if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
+    last=now
+    loop.rotation.set(.42+pitch+.11*Math.sin(t*.51)+scroll*.7,-.49+yaw+.12*Math.sin(t*.43),.49+.12*t+scroll*.48,'YXZ')
+    loop.position.y=.06*Math.sin(t*1.2)+.04
+    renderer.render(scene,camera)
+    area.classList.add('rendered')
+    if(!stopped&&!drag) request()
+  }
+  function request(){if(!frame)frame=requestAnimationFrame(paint)}
+  const resize=()=>{
+    const w=canvas.clientWidth,h=canvas.clientHeight,asp=w/h
+    if(!w||!h)return
+    const size=Math.max(2.65,2.65/asp)
+    Object.assign(camera,{left:-size*asp,right:size*asp,top:size,bottom:-size})
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,1250/w))
+    renderer.setSize(w,h,false)
+    request()
+  }
+  new ResizeObserver(resize).observe(canvas)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
+  document.addEventListener('visibilitychange',request)
+  addEventListener('scroll',()=>{if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
+  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch]; canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008; pitch=drag[3]+(e.clientY-drag[1])*.008; request()}}
+  canvas.onlostpointercapture=()=>{drag=null;request()}
+  canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.18:.18;request()}}
+  function toggle(state){
+    stopped=state
+    pause.setAttribute('aria-label',state?'Play animation':'Pause animation')
+    pause.classList.toggle('stopped',state)
+    request()
+  }
+  pause.onclick=()=>toggle(!stopped)
+  reduced.onchange=()=>toggle(reduced.matches)
+  canvas.addEventListener('webglcontextlost',()=>{area.classList.remove('rendered');visible=false})
+  canvas.addEventListener('webglcontextrestored',()=>{visible=true;request()})
+  resize();toggle(stopped)
+}
+try { start() } catch { document.querySelector('.art').classList.remove('rendered') }

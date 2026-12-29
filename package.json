@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "esbuild": "^0.25.10",
+    "three": "^0.180.0"
+  },
+  "name": "perqmint",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "python3 tests/smoke.py"
+  }
+}

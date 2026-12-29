@@ -1,15 +1,32 @@
 name: Perqmint Pages
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: perqmint-pages
+  cancel-in-progress: true
 jobs:
-  check:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Check Pages environment
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: |
+          test -s dist/loop.webp
+          test -s dist/scene.js
+          grep -q 'Perqmint' dist/index.html
+          npm install --prefix "$RUNNER_TEMP/cloudflare" wrangler@4
+      - name: Publish to Cloudflare Pages
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$TOKEN" && test -n "$ACCOUNT" || { echo "::warning::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for deployment"; exit 0; }
-          echo 'Pages credentials configured'
+          cli="$RUNNER_TEMP/cloudflare/node_modules/.bin/wrangler"
+          "$cli" pages project create perqmint --production-branch main || echo "Trying existing Pages project"
+          "$cli" pages deploy dist --project-name perqmint --branch main

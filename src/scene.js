@@ -121,9 +121,34 @@ function start(){
   canvas.addEventListener('pointerup',release)
   canvas.addEventListener('pointercancel',release)
   addEventListener('blur',release)
+  // Follow the same point on a glass fin as the visitor turns the loop.
+  const pin=new T.Vector3(), projected=new T.Vector3(), fin=new T.Matrix4()
+  let pinned=false
+  function trackSprout(){
+    if(!area.hasAttribute('data-sprout')){pinned=false;return}
+    if(!pinned){
+      let best=-Infinity
+      for(let i=0;i<loop.count;i++){
+        loop.getMatrixAt(i,fin)
+        for(const dx of [-.75,.75]){
+          for(const dy of [-.39,.39]){
+            const corner=new T.Vector3(dx,dy,0).applyMatrix4(fin)
+            projected.copy(corner).applyMatrix4(loop.matrixWorld)
+            const score=projected.y+.18*projected.x+.13*projected.z
+            if(score>best){best=score;pin.copy(corner)}
+          }
+        }
+      }
+      pinned=true
+    }
+    projected.copy(pin).applyMatrix4(loop.matrixWorld).project(camera)
+    canvas.dispatchEvent(new CustomEvent('finpoint',{detail:{
+      x:(1+projected.x)/2,y:(1-projected.y)/2
+    }}))
+  }
   function paint(now=0){
     frame=0
-    if(!visible || document.hidden) return
+    if(!visible || document.hidden || area.hasAttribute("data-painting")) return
     if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
     const dt=Math.max(.001,Math.min(.033,(now-last)*.001))
     const blend=1-Math.exp(-dt*26)
@@ -137,6 +162,7 @@ function start(){
     loop.rotation.set(.42+pitch+.11*Math.sin(t*.51)+scroll*.7,-.49+yaw+.12*Math.sin(t*.43),.49+.12*t+scroll*.48,'YXZ')
     loop.position.y=.06*Math.sin(t*1.2)+.04
     renderer.render(scene,camera)
+    trackSprout()
     area.classList.add('rendered')
     if(now<pressUntil||(!stopped&&!drag)||point.z!==goal||(contact&&Math.hypot(target.x-point.x,target.y-point.y)>.003)) request()
   }
@@ -151,6 +177,7 @@ function start(){
     renderer.setSize(w,h,false)
     request()
   }
+  new MutationObserver(request).observe(area,{attributeFilter:['data-painting','data-sprout']})
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
   document.addEventListener('visibilitychange',request)

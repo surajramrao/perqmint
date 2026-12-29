@@ -1,0 +1,170 @@
+.pq-leaf .lf {
+  transform-origin: 100px 120px;
+  animation: flap 1.1s ease-in-out infinite alternate;
+}
+.pq-leaf .lr {
+  animation-name: flap2;
+}
+@keyframes flap {
+  to {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes flap2 {
+  to {
+    transform: rotate(13deg);
+  }
+}
+.pq-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  background: radial-gradient(ellipse at 50% 48%, #fff, #eefaf5);
+  display: grid;
+  place-items: center;
+}
+.night .pq-intro {
+  background: radial-gradient(ellipse at 50% 48%, #0e3134, #061724 80%);
+}
+.pq-skip {
+  position: absolute;
+  right: 5vw;
+  top: max(24px, env(safe-area-inset-top));
+  padding: 12px 20px;
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.pq-skip:hover {
+  background: #15bc9022;
+}
+svg.pq-word {
+  width: min(86vw, 620px, 110vh);
+  height: auto;
+  stroke-width: 17;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+.pq-word g g {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.pq-word path {
+  transition: stroke 0.44s;
+}
+svg.pq-leaf {
+  width: 100px;
+  height: 100px;
+  overflow: visible;
+  stroke: none;
+  transform-origin: 50px 92px;
+  position: fixed;
+  top: -92px;
+  left: -50px;
+  z-index: 44;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px #00352930);
+}
+.pq-bit {
+  position: fixed;
+  width: 11px;
+  height: 11px;
+  border-radius: 0 100% 0 100%;
+  z-index: 45;
+  pointer-events: none;
+}
+.pq-brand {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: clamp(139px, 11.6vw, 183px);
+  color: #078462;
+}
+.night .pq-brand {
+  color: var(--mint);
+}
+.pq-brand svg.pq-word {
+  width: 78%;
+  stroke: currentColor;
+}
+.pq-brand svg.pq-mark {
+  width: 20%;
+  height: auto;
+  stroke: none;
+}
+.pq-dock {
+  position: fixed;
+  right: 12px;
+  top: max(10px, env(safe-area-inset-top));
+  z-index: 9;
+  background: #f7fffcf2;
+  color: #087359;
+  padding: 6px 12px 6px 5px;
+  border-radius: 26px;
+  box-shadow: 0 4px 22px #00251b18;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.pq-dock.ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pq-dock .pq-mark {
+  width: 26px;
+  height: 26px;
+  stroke: none;
+}
+.pq-dock svg.pq-word {
+  width: 82px;
+  stroke: currentColor;
+}
+.night .pq-dock {
+  background: #0d303cf5;
+  color: #6efad2;
+}
+.art .controls {
+  white-space: nowrap;
+}
+.art:not(.rendered) canvas {
+  touch-action: pan-y pinch-zoom;
+}
+.art:not(.rendered) .controls {
+  display: flex;
+  align-items: center;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+#replant {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 860px) {
+  .pq-brand {
+    width: 130px;
+  }
+}
+@media (max-width: 390px) {
+  .pq-brand {
+    width: 110px;
+  }
+  .bottom {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pq-leaf,
+  .art:not(.rendered) .controls,
+  #replant {
+    display: none;
+  }
+}

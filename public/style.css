@@ -39,7 +39,7 @@ p{color:var(--muted);line-height:1.62;margin:0;font-size:17px;letter-spacing:-.0
 .explore svg{width:17px}
 .art{width:115%;margin-left:-6%;position:relative;aspect-ratio:1;isolation:isolate}
 canvas,.poster,.grid{position:absolute;inset:0;width:100%;height:100%}
-canvas{touch-action:pan-y;cursor:grab;opacity:0}
+canvas{touch-action:auto;cursor:grab;opacity:0}
 canvas:active{cursor:grabbing}
 .grid{background:radial-gradient(#33816444 .7px,transparent 1px) center/22px 22px;mask-image:radial-gradient(ellipse,#000 15%,transparent 72%);transform:scale(1.32)}
 .rendered .poster{visibility:hidden}
@@ -49,12 +49,9 @@ canvas:active{cursor:grabbing}
 .one{width:6%;aspect-ratio:1;left:12%;top:21%;filter:blur(1.7px)}
 .two{width:9%;aspect-ratio:1;right:5%;bottom:24%}
 .three{width:2.7%;aspect-ratio:1;right:11%;top:16%;filter:blur(3px)}
-.controls,.pause{display:none;position:absolute;bottom:2%;color:#4c7067}
+.controls{display:none;position:absolute;bottom:2%;color:#4c7067}
 .rendered .controls{display:flex;font-size:12px;gap:7px;left:50%;transform:translateX(-50%);pointer-events:none}
 .controls svg{width:21px;height:20px}
-.rendered .pause{display:grid;place-items:center;right:6%;bottom:1%;width:38px;height:38px;border:1px solid #bfd9d0;border-radius:50%}
-.pause:before{content:"";height:11px;width:4px;border-inline:2px solid currentColor}
-.pause.stopped:before{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:0}
 .rail{border-top:1px solid #cddfd9;min-height:113px;margin-top:17px;gap:20px}
 .rail a{gap:12px;white-space:nowrap;font:600 clamp(14px,1.22vw,20px) Manrope;letter-spacing:-.035em}
 .rail svg,summary svg{color:var(--mint);width:1.55em;height:1.55em;stroke-width:1.5}
@@ -158,4 +155,36 @@ h1{word-spacing:.03em}
  .copy p{font-size:16px;line-height:1.35}
  .hero .actions{margin-top:12px}
  .hero .actions .pill{height:44px}
+}
+
+.art.rendered canvas{touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.art .shadow,.art .poster,.art .grid{pointer-events:none}
+#services,#faq{scroll-margin-top:-28px;padding-block:clamp(24px,3vw,48px) 60px}
+#services .kicker,#faq .kicker{margin-bottom:14px}
+#services h2,#faq h2{font-size:clamp(34px,4vw,62px);letter-spacing:-.056em;word-spacing:.03em}
+#catalog{margin-top:26px}
+#catalog summary,#faq summary{padding:16px 0;font-size:clamp(18px,1.65vw,25px);gap:14px}
+#catalog details div{padding:0 0 20px}
+#catalog details button{white-space:normal;text-align:left}
+#catalog details button svg{flex:none}
+#faq{border-top:1px solid var(--line)}
+#faq p{max-width:62ch;padding-bottom:22px}
+#faq a,.instagram{color:#007758;text-decoration:underline;text-underline-offset:4px}
+.instagram{display:inline-flex;gap:8px;align-items:center}
+footer .instagram{color:#72f3cf}
+footer .actions{row-gap:18px}
+footer .actions+p{margin-top:24px}
+@media(min-width:1000px){
+ #services,#faq{display:grid;grid-template-columns:36% minmax(0,1fr);gap:0 6%;align-items:start}
+ #catalog{margin-top:0}
+ #services .guide-links{grid-column:2}
+ .service-intro p{margin-top:22px;max-width:32ch}
+}
+@media(max-width:999px){
+ .service-intro p{margin-top:12px}
+ #faq h2{margin-bottom:24px}
+}
+@media(max-width:720px){
+ #catalog details button{font-size:13px;padding:11px 13px}
+ #catalog summary svg{width:24px}
 }

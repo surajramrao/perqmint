@@ -74,7 +74,6 @@ function start(){
   rim.position.set(4,2,-2)
   scene.add(rim)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const pause=area.querySelector('button')
   let stopped=reduced.matches,visible=true,t=0,last=0,yaw=0,pitch=0,drag=null,scroll=0,frame=0
   function paint(now=0){
     frame=0
@@ -102,20 +101,28 @@ function start(){
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
   document.addEventListener('visibilitychange',request)
   addEventListener('scroll',()=>{if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
-  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch]; canvas.setPointerCapture(e.pointerId)}
-  canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008; pitch=drag[3]+(e.clientY-drag[1])*.008; request()}}
-  canvas.onlostpointercapture=()=>{drag=null;request()}
-  canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.18:.18;request()}}
-  function toggle(state){
-    stopped=state
-    pause.setAttribute('aria-label',state?'Play animation':'Pause animation')
-    pause.classList.toggle('stopped',state)
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0 || drag)return
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    const speed=e.pointerType==='touch' ? .013 : .008
+    yaw=drag.yaw+(e.clientX-drag.x)*speed
+    pitch=drag.pitch+(e.clientY-drag.y)*speed
     request()
   }
-  pause.onclick=()=>toggle(!stopped)
-  reduced.onchange=()=>toggle(reduced.matches)
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId){drag=null;request()}
+  }
+  canvas.onkeydown=e=>{
+    if(e.key===' '){e.preventDefault();stopped=!stopped;request()}
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.18:.18;request()}
+  }
+  reduced.onchange=()=>{stopped=reduced.matches;request()}
   canvas.addEventListener('webglcontextlost',()=>{area.classList.remove('rendered');visible=false})
   canvas.addEventListener('webglcontextrestored',()=>{visible=true;request()})
-  resize();toggle(stopped)
+  resize()
 }
 try { start() } catch { document.querySelector('.art').classList.remove('rendered') }

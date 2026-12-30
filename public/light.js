@@ -1,5 +1,12 @@
 (()=>{
  const root=document.documentElement
+ // This script runs in the head, before the browser paints the page.
+ if ((!location.hash || location.hash==='#top') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  root.classList.add('pq-pending')
+  const release=()=>root.classList.remove('pq-pending')
+  const fallback=setTimeout(release,8000)
+  document.addEventListener('DOMContentLoaded',()=>{clearTimeout(fallback);release()},{once:true})
+ }
  let button,timer,temporary
  function theme(){
   clearTimeout(timer)

@@ -32,6 +32,10 @@ const house=c=>box(46,100,152,105,6,w)+box(50,104,142,10,3,'#06373355')+box(154,
 const clock=disc(120,124,83,y)+disc(120,124,74,w)+many(12,i=>spin(box(118,60,4,10,2,k),i*30,120,124))+line('M120 82V125L158 142',k,9)+disc(120,125,8,r)
 const pot=(x,z,c)=>box(x,z,69,97,16,c)+box(x+6,z-23,56,29,5,w)+box(x+1,z+23,67,44,6,w)
 const icons={
+ shoe:spin(path('M20 146L79 119L107 67L139 89Q168 105 198 74L220 150L211 176H19Z',j)+path('M18 151Q85 171 214 138L216 171Q152 187 18 175Z',w)+line('M92 93l30 16M80 109l30 16M161 121l27-23',w,9),-13),
+ device:spin(box(61,14,118,212,20,k)+box(68,22,104,195,15,b)+box(97,26,46,10,5,k)+disc(120,117,36,j)+line('M102 115l13 13 24-27',w,8)+box(100,204,40,5,2,w),12),
+ beauty:pot(33,96,v)+pot(133,66,j)+plus(167,111,j)+disc(67,139,11,v),
+
  cup:line('M172 90C234 63 238 151 169 152',w,16)+disc(114,191,99,j,23)+disc(114,186,82,w,15)+path('M43 74Q45 194 112 192Q182 194 183 74Z',w)+disc(113,74,70,'#fffdf1',26)+disc(113,76,62,t,21)+disc(113,77,49,'#ce8547',17)+path('M113 91Q43 72 92 69Q88 58 112 68Q136 58 133 69Q178 72 113 91',w)+line('M112 92L112 66M79 69L111 82L145 69','#c48754',2)+line('M90 47C107 31 81 28 97 12M124 46C140 28 119 28 131 17','#fff9',4),
  dish:bell(w)+line('M107 46Q81 34 91 21M135 44Q161 30 147 19','#fffa',5),
  cut:spin(many(2,i=>group(disc(75,176,30,y)+disc(75,176,17,'#452349')+path('M80 151L106 158L180 27Q159 26 123 84Z',w),i?'translate(240 0) scale(-1 1)':''))+disc(120,112,9,y),-17),
@@ -64,6 +68,7 @@ const icons={
  online:bag(v)+path('M140 119L209 162L181 167L201 199L180 210L161 179L143 204Z',w),
  help:heart+path('M20 155L53 158L102 181L154 180Q164 181 159 192L122 198L202 159Q231 148 216 171L145 216H79L20 193Z',w)
 }
-export function miniature(name){
- return '<svg viewBox="0 0 240 240" aria-hidden="true" style="stroke:none"><defs>'+defs+'</defs>'+icons[name]+'</svg>'
+export function miniature(name,prefix=''){
+ const markup='<svg viewBox="0 0 240 240" aria-hidden="true" style="stroke:none"><defs>'+defs+'</defs>'+icons[name]+'</svg>'
+ return prefix?markup.replaceAll('pig-',prefix+'-pig-'):markup
 }

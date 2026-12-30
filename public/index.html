@@ -48,11 +48,11 @@
 <link rel="icon" type="image/svg+xml" href="mark.svg">
 <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script type="module" src="app.js?v=workflow1"></script>
+<script type="module" src="app.js?v=services2"></script>
 <link rel="stylesheet" href="living.css?v=firstpaint1">
 <script type="module" src="living.js?v=firstpaint1"></script>
 <script type="module" src="scene.js"></script>
-<link rel="stylesheet" href="/light.css"><script src="/light.js?v=firstpaint1"></script><link rel="stylesheet" href="/enquiry.css?v=workflow1"></head>
+<link rel="stylesheet" href="/light.css"><script src="/light.js?v=firstpaint1"></script><link rel="stylesheet" href="/enquiry.css?v=services2"></head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -165,17 +165,16 @@
 <dialog id="focusDialog" aria-labelledby="title">
 <form method="dialog" class="dismiss"><button class="close" aria-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
 <section class="vision" aria-label="How Perqmint helps">
+ <div class="scopeLine">Websites · Apps · Inventory · CRM · LMS · SaaS · Payments</div>
  <div class="pitch"><div></div><em></em></div>
  <div class="storyArt" aria-hidden="true"></div>
  <div class="storyCopy"></div>
- <div class="chapters" role="group" aria-label="Choose a scene">
- <button type="button">Search</button><button type="button">Enquire</button><button type="button">Launch</button><button type="button">Share</button>
- </div>
+ <div class="solutions" aria-hidden="true"></div>
 </section>
 <div class="brief">
 <div class="briefHead">
 <div class="consult">Free consultation</div>
-<h2 id="title">Let’s put you on the map.</h2>
+<h2 id="title">What can we build for you?</h2>
 </div>
 <form id="enquiry" method="post" action="/api/enquiry">
 <div class="fields">
@@ -190,10 +189,10 @@
 <label>Business type<select id="type" name="business"></select></label>
 <label>Service needed<select id="service" name="service"></select></label>
 </div>
-<label>What should customers be able to do?<textarea id="note" name="requirements" rows="3" required maxlength="2000" placeholder="For example, browse my menu, order from their table and track their food."></textarea></label>
+<label>What would you like to make easier?<textarea id="note" name="requirements" rows="3" required maxlength="2000" placeholder="For example, link online orders to stock, invoices and customer follow-ups."></textarea></label>
 <input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="problem" role="alert"></div>
-<button id="send" class="pill primary" type="submit"><span>Make my business visible</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<button id="send" class="pill primary" type="submit"><span>Send enquiry</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 <small>We’ll reply within 24 hours. FormSubmit forwards your enquiry to Perqmint.</small>
 </form>
 <div id="thanks" hidden role="status" tabindex="-1">

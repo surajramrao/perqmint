@@ -196,3 +196,21 @@
 @keyframes recordIn{from{opacity:0;transform:translateY(2.6cqw)}to{opacity:1;transform:none}}
 }
 @media(max-width:800px){.scopeLine{margin-right:54px;font-size:clamp(11px,3cqw,14px)}.solutions{min-height:62cqw;padding-bottom:4cqw}.sampleCard{width:87%}.sampleChange,.sampleResult{font-size:3.6cqw}}
+
+
+.hero .copy h1{font-size:clamp(44px,min(6.2vw,13svh),98px)}
+.ownCase{display:block;font-size:14px;text-decoration:underline;text-underline-offset:4px;color:var(--mint);margin-top:16px}
+.workIcon{margin-left:auto;width:24cqw;flex:none}
+.workIcon svg{display:block;width:100%;height:auto}
+.orderPhone .workIcon{margin:1cqw auto;width:22cqw}
+.menuArt{background:#e2f5ef}
+.directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;margin:45px 0;padding:36px 0;border-block:1px solid var(--line)}
+.directory h3{font-size:20px;letter-spacing:-.04em;margin-bottom:18px}
+.directory a,.directory button{display:block;font:500 15px/1.4 Inter,Arial,sans-serif;text-align:left;margin-top:12px;color:var(--muted)}
+.directory :is(a,button):hover{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.night .directory :is(a,button){color:#beebe2}
+@media(max-width:860px){.directory{grid-template-columns:1fr 1fr;gap:24px 15px}.directory h3{font-size:17px}.directory a,.directory button{font-size:14px}}
+@media(max-width:680px){.hero .copy h1{font-size:12.4vw}.ownCase{order:5}.scopeLine{line-height:1.35}}
+@media(min-width:681px) and (max-width:720px){.hero .copy h1{font-size:11vw}}
+@media(min-width:861px) and (max-width:1140px){.rail{display:grid;grid-template-columns:repeat(3,1fr);padding:25px 0}.rail a+a:before{display:none}}
+@media(max-width:375px){.hero .actions{flex-wrap:wrap}}

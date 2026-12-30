@@ -24,7 +24,10 @@ with sync_playwright() as pw:
         page.click('.replay')
         assert page.locator('.shot').inner_text()=='Check the shelf'
         page.click('[data-industry]')
-        assert page.locator('.jet').is_visible()
+        assert page.locator('.optics').is_visible()
+        page.fill('[name="company"]','Mint & Co')
+        assert page.locator('.wall .brandName').all_text_contents()==['Mint & Co']*9
+        assert page.locator('dialog').evaluate('el=>el.scrollWidth<=el.clientWidth')
         assert page.locator('#type').input_value()=='Hardware stores'
         page.fill('#note','Stock & pricing')
         assert not page.locator('a[href^="mailto:"],a[href*="wa.me"]').count()
@@ -42,6 +45,8 @@ with sync_playwright() as pw:
         page.route('**/api/enquiry',lambda route:route.fulfill(json={'received':True}))
         page.click('#send')
         page.wait_for_selector('#thanks')
+        assert page.locator('.readout b').inner_text()=='100%'
+        assert 'Mint & Co' in page.locator('.pitch').inner_text()
         assert '24 hours' in page.locator('#thanks').inner_text()
         page.unroute('**/api/enquiry')
         page.keyboard.press("Escape")
@@ -52,4 +57,3 @@ with sync_playwright() as pw:
         print(w,'passed',flush=True)
     assert not errors,errors
     browser.close()
-

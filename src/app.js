@@ -61,7 +61,7 @@ const form=$('#enquiry'),thanks=$('#thanks'),problem=$('#problem'),send=$('#send
 const fields=form.elements
 function start(which='',business=''){
  if(!send.disabled){
-  if(form.hidden){form.hidden=false;thanks.hidden=true;$('#title').textContent='Tell us what you need.'}
+  if(form.hidden){form.hidden=false;thanks.hidden=true;dialog.classList.remove('sent');dialog.setAttribute('aria-labelledby','title')}
   if(which)service.value=which
   if(business)type.value=business
  }
@@ -104,9 +104,12 @@ form.onsubmit=async e=>{
   form.reset()
   form.hidden=true
   thanks.hidden=false
-  $('#title').textContent='Enquiry received.'
+  dialog.classList.add('sent')
+  dialog.setAttribute('aria-labelledby','thanks')
   dialog.scrollTop=0
   if(dialog.open)thanks.focus({preventScroll:true})
+  // A visual effect must never turn an accepted enquiry into a failed one.
+  dialog.dispatchEvent(new CustomEvent('delivered',{detail:data.company}))
  }catch(error){
   const reason=/^(validation \d+|forwarding \d+|missing fields|provider verification required|provider declined)$/.test(error.message)?error.message:error.name
   console.warn('Enquiry failed: '+reason)
@@ -114,10 +117,14 @@ form.onsubmit=async e=>{
  }finally{
   clearTimeout(timer)
   send.disabled=false
-  send.querySelector('span').textContent='Submit enquiry'
+  send.querySelector('span').textContent='Make my business visible'
  }
 }
-dialog.onclick=e=>{if(e.target===dialog&&!dialog.matches(':hover'))dialog.close()}
+dialog.onclick=e=>{
+ if(e.target!==dialog)return
+ const r=dialog.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+}
 document.querySelectorAll('[data-start]').forEach(el=>el.onclick=()=>start())
 $('[data-industry]').onclick=()=>start('',industry.value)
 groups.forEach(([id,title,label,list],i)=>{

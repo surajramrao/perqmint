@@ -142,10 +142,7 @@ svg.pq-leaf {
   font-size: 12px;
   pointer-events: none;
 }
-#replant {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+
 @media (max-width: 860px) {
   .pq-brand {
     width: clamp(134px, 38vw, 176px);
@@ -162,8 +159,7 @@ svg.pq-leaf {
 }
 @media (prefers-reduced-motion: reduce) {
   .pq-leaf,
-  .art:not(.rendered) .controls,
-  #replant {
+  .art:not(.rendered) .controls {
     display: none;
   }
 }
@@ -187,4 +183,26 @@ svg.pq-leaf {
   .pq-brand {
     width: 144px;
   }
+}
+
+
+.pq-dock.ready{will-change:transform}
+.carriage{position:absolute;bottom:1px;left:12%;width:80%;height:2px;border-radius:4px;background:currentColor;opacity:var(--rolling,0);display:flex;justify-content:space-between;pointer-events:none}
+.carriage i{width:10px;height:10px;border-radius:50%;background:conic-gradient(#06372f 25%,#c3ffe3 0 50%,#06372f 0 75%,#c3ffe3 0);border:2px solid currentColor;transform:rotate(var(--spin,0rad))}
+.pq-dock:focus-visible{outline-offset:4px}
+.turnPad{display:none}
+@media (pointer:coarse),(max-width:720px){
+ .art.rendered .controls{display:none}
+ .art.rendered canvas{touch-action:pan-y pinch-zoom}
+ .art.rendered .turnPad{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;width:min(82%,300px);height:52px;border:1px solid #08745950;border-radius:28px;color:#00654f;background:#ebfff7d9;box-shadow:0 6px 30px #002c2514;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:ew-resize;font-size:14px;font-weight:600;z-index:2}
+ .turnPad>*{pointer-events:none}
+ .turnPad svg{width:22px;height:22px}
+ .night .art.rendered .turnPad{background:#052c36ed;border-color:#82ffdc59;color:#b2ffe6}
+ .art.rendered .turnPad:active{box-shadow:0 0 20px #16eabb44;border-color:var(--mint)}
+ .art.rendered{margin-bottom:38px}
+}
+@media(max-width:720px){
+ .hero .art{max-width:min(100%,52svh);margin-inline:auto}
+ .hero .copy p{line-height:1.44}
+ .hero .actions{margin-top:18px}
 }

@@ -207,7 +207,8 @@ function product(type,service){
 }
 // Each scene illustrates a change in the business, using fictional records.
 const examples={
- stock:['Inventory','A sale at the till.','Stock updates.','Coffee beans · 1 kg','12 bags','3 sold','9 left','Reorder alert · below 10 bags','Connect counter sales and online orders so both use the same stock count.','I need to track stock across stores and get low-stock alerts.'],
+ erp:['ERP','A purchase arrives.','Records match.','Purchase order 024','40 units','Received','40 units','Stock updated · Bill ready for review','Match deliveries with purchase orders so finance can check the supplier bill against what arrived.','We want to link purchasing, warehouse receipts and accounts.'],
+ stock:['Inventory','A sale at the till.','Stock updates.','Canvas totes · Navy','12 bags','3 sold','9 left','Reorder alert · below 10 bags','Connect counter sales and online orders so both use the same stock count.','I need to track stock across stores and get low-stock alerts.'],
  crm:['CRM','A new lead.','A clear next step.','Asha · Site visit','New enquiry','Assigned','Riya','Follow-up booked · 4 pm','Give each enquiry an owner and a reminder so your team knows who calls next.','I want to assign leads to sales reps and schedule follow-ups.'],
  lms:['LMS','One lesson done.','The next unlocks.','Product training','Lesson 3','Quiz score','9 / 10','Lesson 4 unlocked','Learners take quizzes and move ahead. Trainers see who needs a hand.','We need video lessons, quizzes and progress reports for each batch.'],
  saas:['SaaS','One product.','Many companies.','Studio North','Free trial','Upgrade','Pro plan','5 seats · Monthly billing','Give each company its own workspace, team permissions and subscription.','We’re launching a subscription product with separate accounts for each company.'],
@@ -220,6 +221,7 @@ const examples={
 function areaFor(option){
  const area=option.parentElement.dataset.area
  if(!area)return 'all'
+ if(/ERP|Purchasing/.test(option.value))return 'erp'
  if(option.value.includes('LMS'))return 'lms'
  if(option.value.includes('SaaS'))return 'saas'
  if(/attendance|Payroll/.test(option.value))return 'staff'
@@ -257,7 +259,7 @@ export function ticket($,dialog){
   channel=/apps|mobile|Android|iOS/i.test(service)?'app':'website'
   const industry=$('#type').value
   const bakery=/\b(bakery|bakes|cakes|sweets)\b/i.test(name)
-  selection=product(industry==='Other'&&bakery?'Bakeries':industry,service)
+  selection=product(!industry&&bakery?'Bakeries':industry,service)
   if(channel==='app')selection[1]='I need an app'
   brands.forEach(el=>write(el,short(name,15)))
   const [,bg,ink,svg]=concepts[selection[0]]
@@ -377,7 +379,7 @@ export function ticket($,dialog){
   const [label,title,accent,item,before,event,after,outcome,caption]=examples[key]
   write($('.pitch div'),title);write($('.pitch em'),accent);write($('.storyCopy'),caption)
   panel.innerHTML=`<div class="sampleCard"><div class="sampleHead"><b></b><span>${label}</span></div>
-   <div class="sampleItem"><svg viewBox="0 0 120 110">${illustrations[key]||illustrations.crm}</svg><strong>${item}</strong></div>
+   <div class="sampleItem"><svg viewBox="0 0 120 110">${illustrations[key==='erp'?'stock':key]||illustrations.crm}</svg><strong>${item}</strong></div>
    <div class="sampleChange"><span>${before}</span><small>${event}<br>⟶</small><strong>${after}</strong></div>
    <div class="sampleResult">✓ &nbsp; ${outcome}</div></div>`
   panel.querySelector('b').textContent=short(name,19)

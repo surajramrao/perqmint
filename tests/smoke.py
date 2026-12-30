@@ -21,8 +21,10 @@ with sync_playwright() as pw:
         page.click('nav a[href="#industries"]')
         page.select_option('#industry',label="Hardware stores")
         assert page.locator('.shot').inner_text()=='Choose a box size'
-        page.click('.replay')
-        assert page.locator('.shot').inner_text()=='Check the shelf'
+        assert not page.locator('.replay,#replant').count()
+        assert page.locator('html').evaluate("e=>e.classList.contains('night')")
+        for field in ['mobile','email']:
+            assert not page.locator('[name="'+field+'"]').get_attribute('placeholder')
         page.click('[data-industry]')
         assert page.locator('.solutions').is_visible()
         page.fill('[name="company"]','Mint & Co')

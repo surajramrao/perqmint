@@ -60,7 +60,7 @@
    const strip=document.createElement('div')
    strip.className='ticker'
    strip.tabIndex=0;strip.setAttribute('role','region');strip.setAttribute('aria-label','Services. Swipe or use arrow keys to move. Tap or press space to stop or resume.')
-   strip.innerHTML='<div>'+('<span>Websites</span><span>Apps</span><span>QR ordering</span><span>Online stores</span><span>Automation</span><span>Custom software</span>').repeat(3)+'</div>'
+   strip.innerHTML='<div>'+('<span>CRM</span><span>ERP</span><span>Mobile apps</span><span>Inventory</span><span>SaaS</span><span>E-commerce</span><span>LMS</span><span>Payments</span><span>Automation</span>').repeat(3)+'</div>'
    $('#process').before(strip)
    band=strip.firstChild
   }
@@ -97,7 +97,7 @@ function conveyor(strip,track,reduce){
   track.style.transform='translate3d('+-x+'px,0,0)'
  }
  function measure(){
-  period=track.children[6].getBoundingClientRect().left-track.children[0].getBoundingClientRect().left
+  period=track.children[track.children.length/3].getBoundingClientRect().left-track.children[0].getBoundingClientRect().left
   place()
  }
  new ResizeObserver(measure).observe(track)

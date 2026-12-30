@@ -15,6 +15,10 @@
     transform: rotate(13deg);
   }
 }
+html.pq-pending body::after {
+  content: "";
+}
+html.pq-pending body::after,
 .pq-intro {
   position: fixed;
   inset: 0;
@@ -23,6 +27,7 @@
   display: grid;
   place-items: center;
 }
+html.night.pq-pending body::after,
 .night .pq-intro {
   background: radial-gradient(ellipse at 50% 48%, #0e3134, #061724 80%);
 }

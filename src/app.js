@@ -166,3 +166,93 @@ document.querySelectorAll('.block').forEach(el=>reveal.observe(el))
 
 
 if(location.hash==='#enquiry')start()
+
+
+// Scroll sculpture adapted from the supplied first-call-to-launch design.
+function processJourney(){
+const track=$('#process'),c=$('#processArt'),g=c.getContext('2d')
+if(!g)return
+const pin=$('.processPin'),arts=[...track.querySelectorAll('.milestone')],btns=[...track.querySelectorAll('.processRail button')]
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const S=40,P=76,TAU=Math.PI*2,{sin,cos,min,max,abs}=Math;
+const prof=[[-1.15,0],[-1.15,.2],[.15,.2],[.15,.62],[1.2,0]];
+const at=u=>{const k=min(3,u*4|0),f=u*4-k,a=prof[k],b=prof[k+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+const shapes=[
+(s,u)=>{const a=s/S*TAU,t=u*TAU;return[cos(a)*.45+cos(t)*.65,sin(a)*.45+sin(t)*.65,.22*sin(t-a)]},
+(s,u)=>{const t=u*TAU,k=1/(abs(cos(t))+abs(sin(t))),r=s<20?1.12:.88;return[cos(t)*k*r,(s%20-9.5)*.078,sin(t)*k*r]},
+(s,u)=>{const t=u*TAU;if(s<18){const a=s/18*Math.PI;return[.48*cos(t)*cos(a),.48*sin(t),.48*cos(t)*sin(a)]}const a=(s-29)/21;return[1.3*cos(t),.55*sin(t)*cos(a*3)+a*cos(t),.8*sin(t)]},
+(s,u)=>{if(s<30){const[x,r]=at(u),a=s/30*TAU;return[x,r*cos(a),r*sin(a)]}const[x,r]=at((s-30)/10*.9+.08),a=u*TAU;return[x,r*cos(a),r*sin(a)]}
+];
+const pts=shapes.map(fn=>Array.from({length:S},(_,s)=>Array.from({length:P},(_,i)=>fn(s,i/(P-1)))));
+const valid=matchMedia('(min-height:560px), (min-width:761px) and (min-height:480px)')
+let w,h,now=0,mx=0,my=0,last=-1,raf=0,visible=false,prev=0
+function size(){
+ track.classList.toggle('interactive',valid.matches)
+ const d=min(devicePixelRatio||1,2)
+ w=c.clientWidth;h=c.clientHeight
+ c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)
+ schedule()
+}
+const range=()=>max(1,track.offsetHeight-pin.offsetHeight)
+btns.forEach((button,i)=>button.onclick=()=>{
+ const top=scrollY+track.getBoundingClientRect().top+range()*i/3
+ scrollTo({top,behavior:motion.matches?'instant':'smooth'})
+})
+pin.addEventListener('pointermove',e=>{
+ if(motion.matches)return
+ mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5
+})
+function schedule(){
+ if(!raf&&valid.matches&&visible&&!document.hidden&&!dialog.open)raf=requestAnimationFrame(draw)
+}
+function draw(t){
+ raf=0
+ if(!visible||!valid.matches||dialog.open||!w||!h)return
+ const calm=motion.matches
+ if(!calm&&t-prev<30){schedule();return}
+ const goal=max(0,min(3,-track.getBoundingClientRect().top/range()*3))
+ now=calm?Math.round(goal):now+(goal-now)*(1-Math.exp(-min(90,t-prev)/115))
+ prev=t
+ const step=Math.round(now)
+ if(last!==step){
+  last=step
+  arts.forEach((a,i)=>a.classList.toggle('on',i===step))
+  btns.forEach((b,i)=>b.setAttribute('aria-current',String(i===step)))
+ }
+ if(calm)t=0
+ const i=min(2,now|0),raw=max(0,min(1,(now-i-.22)/.56)),f=raw*raw*(3-2*raw),burst=sin(f*Math.PI)
+ const arrow=i===2?f:0,spin=t/4000,phone=innerWidth<=760
+ const ry=(.55*sin(spin)+mx*.65+.45)*(1-arrow),rx=(.52+my*.4)*(1-arrow*.8)
+ const cx=w*.5,cy=h*.5,R=min(w*.32,h*.35)*(1-.13*burst)
+ const nudge=sin(t/330)*10*arrow
+ g.clearRect(0,0,w,h)
+ const grad=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R)
+ grad.addColorStop(0,'#6579eb');grad.addColorStop(.47,'#009e80');grad.addColorStop(1,'#3fe9a0')
+ g.strokeStyle=g.fillStyle=grad;g.lineWidth=1.35
+ for(let s=0;s<S;s++){
+  g.beginPath();let head;
+  for(let k=0;k<P;k++){
+   const a=pts[i][s][k],b=pts[i+1][s][k],e=1+burst*(.36+.36*sin(s*7+k*.4));
+   let x=(a[0]+(b[0]-a[0])*f)*e,y=(a[1]+(b[1]-a[1])*f)*e,z=(a[2]+(b[2]-a[2])*f)*e;
+   if(arrow){const q=sin(spin)*arrow,yy=y*cos(q)-z*sin(q);z=y*sin(q)+z*cos(q);y=yy}
+   let X=x*cos(ry)+z*sin(ry),Z=z*cos(ry)-x*sin(ry),Y=y*cos(rx)-Z*sin(rx);Z=y*sin(rx)+Z*cos(rx);
+   if(arrow>.01){const turn=arrow*(phone?Math.PI/2:Math.PI),xx=X*cos(turn)-Y*sin(turn);Y=X*sin(turn)+Y*cos(turn);X=xx}
+   const m=4/(4+Z),px=cx+X*R*m-(phone?0:nudge),py=cy+Y*R*m+(phone?nudge:0);
+   k?g.lineTo(px,py):g.moveTo(px,py);
+   if(k===(s*3+(t/60|0))%P)head=[px,py,m];
+  }
+  g.globalAlpha=.68;g.stroke();g.globalAlpha=1;
+  if(head){g.beginPath();g.arc(head[0],head[1],2.4*head[2],0,TAU);g.fill()}
+ }
+ if(!calm)schedule()
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(pin)
+new ResizeObserver(size).observe(c)
+valid.addEventListener('change',size)
+motion.addEventListener('change',schedule)
+addEventListener('scroll',schedule,{passive:true})
+document.addEventListener('visibilitychange',schedule)
+dialog.addEventListener('close',schedule)
+size()
+}
+processJourney()

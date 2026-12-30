@@ -24,6 +24,8 @@ jobs:
           grep -q 'Perqmint' dist/index.html
           npm install --prefix "$RUNNER_TEMP/cloudflare" wrangler@4
       - name: Prepare free analytics storage
+        id: analytics
+        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -38,6 +40,12 @@ jobs:
           else
             echo 'Owner analytics key not configured; report remains locked.'
           fi
+      - name: Keep normal publishing available if analytics setup is blocked
+        if: steps.analytics.outcome != 'success'
+        run: |
+          echo '::warning::Analytics storage is not ready. Publishing site without visitor tracking.'
+          sed -i 's@<script defer src="/analytics-track.js"></script>@@g' dist/index.html dist/business-guide.html
+          sed -i 's@ · <a href="/analytics-privacy.html">Analytics privacy</a>@@g' dist/index.html dist/business-guide.html
       - name: Publish to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -59,6 +67,7 @@ jobs:
           echo 'Production smoke tests passed'
 
       - name: Verify production analytics security and routing
+        if: steps.analytics.outcome == 'success'
         env:
           PERQMINT_ANALYTICS_KEY: ${{ secrets.PERQMINT_ANALYTICS_KEY }}
         run: node scripts/smoke-analytics.mjs

@@ -2,6 +2,15 @@ import {miniature} from './miniatures.js'
 
 // Each shot pairs an action with what changes on screen.
 const stories={
+ 'Fashion & apparel':'fashion|Choose a jacket|Indigo · M|Find store stock|1 left · Central|Reserve for pickup|Stock held',
+ 'Plumbing & field services':'tools|Log a leaking tap|New job · 014|Assign a plumber|Ravi · 2 pm|Bill for parts and labour|₹650 invoiced',
+ 'Footwear':'shoe|Check a shoe size|UK 8 · Sold out|Locate another pair|West · 2 pairs|Request a transfer|Arrives Friday',
+ 'Electronics':'device|Scan serial number|Phone · A104|Check the warranty|In warranty|Create repair ticket|Assigned · 09',
+ 'Health & beauty':'beauty|Book a facial|Fri · 11 am|Log serum used|10 ml|Check stock|Reorder due',
+ 'Consumer goods':'bulk|Open dealer order|24 cartons|Reserve stock|Batch 07|Book dispatch|Van 03',
+ 'Lifestyle & home':'sofa|Choose upholstery|Sage linen|Reserve the sofa|Warehouse B|Arrange assembly|Tue · 10 am',
+ 'SaaS products':'device|Create workspace|Studio North|Invite teammates|5 seats|Activate billing|Pro · Monthly',
+
  'Cafés':'cup|Scan the table QR|Table 04|Order a cappuccino|Kitchen · 1 new|Pay at the counter|Paid · ₹160',
  'Restaurants':'dish|Order two thalis|Table 12|Send to the kitchen|2 × Veg thali|Split the bill|₹240 each',
  'Salons':'cut|Choose a stylist|Haircut · Riya|Pick a free slot|Sat · 4 PM|Get a reminder|In 30 min',
@@ -35,7 +44,7 @@ const stories={
  'Online businesses':'online|Add a bag to cart|Lilac tote|Pay with UPI|₹950 paid|Track dispatch|On the way',
  'Nonprofits':'help|Choose a cause|School meals|Make a donation|₹500|Receive a receipt|Receipt 034'
 }
-const hues=[160,22,310,220,183,36,154,241,216,345,121,29,196,173,222,154,165,210,36,177,200,264,272,211,328,175,117,159,220,28,268,344]
+const hues=[264,185,161,220,310,32,178,202,160,22,310,220,183,36,154,241,216,345,121,29,196,173,222,154,165,210,36,177,200,264,272,211,328,175,117,159,220,28,268,344]
 const clamp=n=>Math.max(0,Math.min(1,n))
 const ease=n=>1-(1-clamp(n))**3
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -47,7 +56,7 @@ export function cinema($,industry){
  const pane=$('.chooser>div')
  pane.prepend($('#industries h2'))
  pane.prepend($('#industries .kicker'))
- $('label[for="industry"]').textContent='Choose a business to play its demo'
+ $('label[for="industry"]').textContent='Explore an example or tell us about your own work'
  pane.append($('article p'),$('[data-industry]'))
  article.innerHTML=`<div class="screen">
  <div class="planet"><div></div></div>

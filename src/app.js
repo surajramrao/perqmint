@@ -172,7 +172,10 @@ document.querySelectorAll('[data-own]').forEach(btn=>btn.onclick=()=>{
  start()
  type.focus()
 })
-const film=cinema($,industry)
+const film=cinema($,industry,()=>{
+ industry.selectedIndex=(industry.selectedIndex+1)%industry.options.length
+ show(false)
+})
 function show(user=true){
  $('.chooser p').textContent=sectors[industry.value]
  

@@ -640,5 +640,7 @@ reduced.addEventListener('change', () => {
   else startLoop()
 })
 startLoop()
-if ((!location.hash || location.hash === '#top') && !scrollY && !reduced.matches) begin()
+const pending = document.documentElement.classList.contains('pq-pending')
+document.documentElement.classList.remove('pq-pending')
+if (pending && (!location.hash || location.hash === '#top') && !scrollY && !reduced.matches) begin()
 else endIntro()

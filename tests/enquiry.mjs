@@ -10,15 +10,16 @@ globalThis.fetch=async(url,{body})=>{
  assert.equal(JSON.parse(body)._subject,'Perqmint | New consultation enquiry')
  return Response.json({success:'true',message:'Form submitted successfully'})
 }
-for(const bad of [{website:'spam'},{email:'missing'},{mobile:'123'},{requirements:' '},{name:'x\nBcc: invalid'},{requirements:'a'.repeat(2001)}]){
+for(const bad of [{company:'x'.repeat(101)},{company:'a\nb'},{company:42},{website:'spam'},{email:'missing'},{mobile:'123'},{requirements:' '},{name:'x\nBcc: invalid'},{requirements:'a'.repeat(2001)}]){
  assert.equal((await post(bad)).status,400)
 }
 assert.equal((await post({},'https://example.com')).status,403)
-const prepared=await post({_cc:'ignored'},origin,'prepare')
+const prepared=await post({_cc:'ignored',company:' Mint & Co ' },origin,'prepare')
 assert.equal(prepared.headers.get('Cache-Control'),'no-store')
 const {fields}=await prepared.json()
 assert.equal(fields.Requirements,data.requirements)
 assert.equal(fields._cc,undefined)
+assert.equal(fields['Business name'],'Mint & Co')
 assert.equal((await post({mobile:'123'},origin,'prepare')).status,400)
 assert.equal(attempts,0)
 assert.deepEqual(await (await post({_subject:'ignored'})).json(),{received:true})

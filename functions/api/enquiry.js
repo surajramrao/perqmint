@@ -21,7 +21,10 @@ export async function onRequestPost({request}){
  }
  if(!/^\+?[0-9 ()-]+$/.test(data.mobile)||!/^\d{10,15}$/.test(data.mobile.replace(/\D/g,'')))return respond(400)
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))return respond(400)
+ const company=data.company??''
+ if(typeof company!=='string'||company.length>100||/[\r\n]/.test(company))return respond(400)
  const fields={
+    ...(company.trim()?{'Business name':company.trim()}:{}),
     _subject:'Perqmint | New consultation enquiry',_template:'table',_url:origin+'/',
     name:data.name,email:data.email,Mobile:data.mobile,Business:data.business,
     Service:data.service,Requirements:data.requirements

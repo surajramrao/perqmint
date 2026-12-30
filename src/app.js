@@ -7,7 +7,7 @@ const groups=[
  ['pay','Payments & billing','Payments','Payment integration|Point of sale|Recurring subscriptions|Invoicing|Payment reconciliation'],
  ['stock','Inventory & operations','Inventory','Inventory management|Warehouse management|Purchasing|Order management|ERP software'],
  ['crm','Customers & teams','CRM & LMS','Customer relationship management (CRM)|Learning management systems (LMS)|Staff attendance|Payroll software|Customer loyalty programs'],
- ['code','Custom software','Custom software','Workflow automation|Analytics dashboards|API integration|Cloud infrastructure|Custom business software']
+ ['code','Custom software','Custom software','SaaS platforms|Workflow automation|Analytics dashboards|API integration|Cloud infrastructure|Custom business software']
 ]
 const sectors={
  'Cafés':'Guests order by scanning a table QR code and pay at the counter. Each order appears on the kitchen screen and the owner’s dashboard, where owners can track sales, repeat visits and rewards.',
@@ -54,7 +54,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)})
 const industry=$('#industry'),type=$('#type'),service=$('#service'),dialog=$('dialog')
 fill(industry,names)
 fill(type,['Other',...names])
-fill(service,['Help me choose',...groups.flatMap(g=>g[3].split('|'))])
+fill(service,['Help me choose','Multiple services'])
+for(const [key,title,,items] of groups){
+ const group=document.createElement('optgroup')
+ group.label=title
+ group.dataset.area=key
+ for(const item of items.split('|')){
+  const label=item.includes('(CRM)')?'CRM · Customer management':item.includes('(LMS)')?'LMS · Online learning':item
+  group.append(new Option(label,item))
+ }
+ service.append(group)
+}
 wake($(".hero"))
 const launch=ticket($,dialog)
 const form=$('#enquiry'),thanks=$('#thanks'),problem=$('#problem'),send=$('#send')
@@ -117,7 +127,7 @@ form.onsubmit=async e=>{
  }finally{
   clearTimeout(timer)
   send.disabled=false
-  send.querySelector('span').textContent='Make my business visible'
+  send.querySelector('span').textContent='Send enquiry'
  }
 }
 dialog.onclick=e=>{

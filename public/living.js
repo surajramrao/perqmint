@@ -421,12 +421,13 @@ addEventListener('click', (e) => {
     intro ||
     flight ||
     !['attached', 'landed', 'dock'].includes(stage) ||
-    e.composedPath().some((el) => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea')) ||
+    e.composedPath().some((el) => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea,.turnPad')) ||
     getSelection()?.toString()
   )
     return
+  const dockBox = dock.getBoundingClientRect()
   const origin =
-    stage === 'dock' ? { x: innerWidth - 116, y: 38, size: 48 } : stage === 'landed' ? landing() : perch()
+    stage === 'dock' ? { x: dockBox.left + 20, y: dockBox.top + 20, size: 48 } : stage === 'landed' ? landing() : perch()
   if (origin.y > innerHeight) return
   leaf.style.display = ''
   call = { origin, x: e.clientX, y: e.clientY, start: performance.now() }
@@ -458,8 +459,7 @@ brand.addEventListener('click', (e) => {
     begin()
   }
 })
-$('#replant').hidden = false
-$('#replant').onclick = begin
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) interrupt()
 })
@@ -515,6 +515,15 @@ function makeCast(root, id) {
     el.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${sx} ${sy})`)
   const pulse = (t, start, duration) => Math.sin(Math.PI * clamp((t - start) / duration))
   const ramp = (t, start, duration) => ease((t - start) / duration)
+  const travelling = root === dock
+  let span = 0
+  if (travelling) {
+    const measure = () => { span = Math.max(0, document.documentElement.clientWidth - dock.offsetWidth - 24) }
+    measure()
+    new ResizeObserver(measure).observe(dock)
+    addEventListener('resize', measure)
+    dock.insertAdjacentHTML('beforeend','<span class="carriage" aria-hidden="true"><i></i><i></i><i></i><i></i></span>')
+  }
   let palette = ''
   function render(seconds) {
     const still = reduced.matches
@@ -522,6 +531,18 @@ function makeCast(root, id) {
     const round = Math.floor(seconds / 12)
     const u = (a, d) => ramp(t, a, d)
     const bump = (a, d) => pulse(t, a, d)
+    // The dock sets off after the kick. The letters follow like coupled cars.
+    const direction = round % 2 ? 1 : -1
+    const trip = u(2.92, 3.14)
+    const rolling = travelling ? u(2.62,.46) - u(5.91,.45) : 0
+    if (travelling) {
+      const progress = direction === 1 ? 1-trip : trip
+      const distance = progress * span
+      const bounce = rolling * Math.sin(trip * Math.PI * 8)
+      dock.style.transform = `translate3d(${-distance}px,${rolling * 4 + bounce * 1.8}px,0) rotate(${direction * bounce * .8}deg)`
+      dock.style.setProperty('--rolling', rolling)
+      dock.style.setProperty('--spin', (-distance / 5) + 'rad')
+    }
     // q winds up, then flicks the bottom of m. The rest recoil in sequence.
     const wind = bump(1.45, 0.71),
       snap = u(1.95, 0.19) - u(2.23, 0.38)
@@ -542,9 +563,10 @@ function makeCast(root, id) {
       const wobble = bump(4.97 + i * 0.09, 1.65) * Math.sin(t * 10 + i)
       const shove = i === 3 ? wind : 0
       const bounce = i === 4 ? surprised : 0
-      const dx = -shove * 9 + recoil * 10
-      const dy = hop * -31 - recoil * 24 - bounce * 5 + wobble * 10
-      const tilt = hop * (i % 2 ? 10 : -10) + recoil * 12 - shove * 14 + wobble * 7
+      const train = rolling * Math.sin(trip * Math.PI * 8 - direction * i * .72)
+      const dx = -shove * 9 + recoil * 10 + train * 4
+      const dy = hop * -31 - recoil * 24 - bounce * 5 + wobble * 10 + train * 13
+      const tilt = hop * (i % 2 ? 10 : -10) + recoil * 12 - shove * 14 + wobble * 7 + train * 6
       g.setAttribute(
         'transform',
         `translate(${L[i][1] + origin + dx} ${100 + dy}) rotate(${tilt}) scale(${1 - 0.07 * hop} ${1 + 0.13 * hop + 0.14 * bounce}) translate(${-origin} -100)`,
@@ -573,7 +595,7 @@ function makeCast(root, id) {
       surprised * 1.05,
       surprised * (1 - 0.94 * blink),
     )
-    gaze.forEach((p) => move(p, gazeX, 2 - shock * 7))
+    gaze.forEach((p) => move(p, mix(gazeX, direction * 9, rolling), 2 - shock * 7))
 
     // The same two leaves close into a paint brush. Its tip drives the mask.
     const protest = bump(5.36, 1.48)
@@ -611,7 +633,7 @@ const players = new Map([
 ])
 let tickId,
   prevTime,
-  elapsed = 0
+  elapsed = 0, dockTime = 0, previousTarget = null
 function tick(now) {
   tickId = 0
   if (document.hidden || reduced.matches || intro) {
@@ -624,9 +646,12 @@ function tick(now) {
     return
   }
   if (!prevTime || now - prevTime >= 31) {
-    if (prevTime) elapsed += Math.min(150, now - prevTime) / 1000
+    const dt = prevTime && previousTarget === target ? Math.min(150, now - prevTime) / 1000 : 0
+    previousTarget = target
+    if (target === dock) dockTime += dt
+    else elapsed += dt
     prevTime = now
-    players.get(target)(elapsed)
+    players.get(target)(target === dock ? dockTime : elapsed)
   }
   tickId = requestAnimationFrame(tick)
 }

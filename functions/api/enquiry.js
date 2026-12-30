@@ -21,17 +21,22 @@ export async function onRequestPost({request}){
  }
  if(!/^\+?[0-9 ()-]+$/.test(data.mobile)||!/^\d{10,15}$/.test(data.mobile.replace(/\D/g,'')))return respond(400)
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))return respond(400)
+ const fields={
+    _subject:'Perqmint | New consultation enquiry',_template:'table',_url:origin+'/',
+    name:data.name,email:data.email,Mobile:data.mobile,Business:data.business,
+    Service:data.service,Requirements:data.requirements
+   }
+ // Let modern clients submit from the actual site origin after validation.
+ if(request.headers.get('X-Enquiry-Mode')==='prepare'){
+  return Response.json({fields},{headers:{'Cache-Control':'no-store'}})
+ }
  const controller=new AbortController()
  const timeout=setTimeout(()=>controller.abort(),12000)
  try{
   const result=await fetch('https://formsubmit.co/ajax/surajatkari.work@gmail.com',{
    method:'POST',redirect:'error',signal:controller.signal,
    headers:{'Content-Type':'application/json',Accept:'application/json',Origin:origin,Referer:origin+'/'},
-   body:JSON.stringify({
-    _subject:'Perqmint | New consultation enquiry',_template:'table',_url:origin+'/',
-    name:data.name,email:data.email,Mobile:data.mobile,Business:data.business,
-    Service:data.service,Requirements:data.requirements
-   })
+   body:JSON.stringify(fields)
   })
   if(!result.ok)return respond(502)
   const payload=await result.json()

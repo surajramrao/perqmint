@@ -13,7 +13,7 @@ header nav+.talk{margin-left:0}
 .ticker{overflow:clip;background:#b3fade;color:#033d31;padding:.9em 0;border-block:1px solid #62dab1}
 .ticker>div{display:flex;width:max-content;gap:.56em;font:650 clamp(33px,5vw,85px)/1.22 Manrope;letter-spacing:-.06em}
 .ticker span:before{content:"✦";font-family:Arial;color:#00946e;display:inline-block;margin:0 .58em 0 .1em}
-.ticker span:nth-child(even){color:#097b61}
+.ticker span:is(:nth-child(9n+2),:nth-child(9n+4),:nth-child(9n+6),:nth-child(9n+8)){color:#097b61}
 .night{color-scheme:dark;--ink:#f1fffe;--mint:#63ffcc;--muted:#c2d7e1;--line:#34505c;background:#061724}
 .night body{color:#f1fffe;background:radial-gradient(ellipse 85% 29% at 0 68%,#102e43,transparent),#061724}
 .night .cover{background:radial-gradient(ellipse 40% 60% at 75% 51%,#067464,#07384388 62%,transparent),radial-gradient(ellipse 49% 70% at 104% 25%,#433285,transparent),linear-gradient(120deg,#061d26,#071326)}
@@ -36,7 +36,7 @@ header nav+.talk{margin-left:0}
 .night .chooser article{outline:1px solid #70ffe64d;box-shadow:0 0 54px #28ffbc1c}
 .night .ticker{background:#062b32;border-color:#386965;color:#70ffd1}
 .night .ticker span:before{color:#cdb8ff}
-.night .ticker span:nth-child(even){color:#e9fffc}
+.night .ticker span:is(:nth-child(9n+2),:nth-child(9n+4),:nth-child(9n+6),:nth-child(9n+8)){color:#e9fffc}
 .night footer{background:radial-gradient(ellipse at bottom left,#09483f,transparent 65%),#04141f}
 .night :focus-visible{outline-color:#7affdb}
 @media(max-width:860px){header nav+.talk{margin-left:auto}.light-switch{width:38px;height:38px;margin-left:7px}}
@@ -93,3 +93,8 @@ footer .bottom{margin-top:0}
  @keyframes undertow{from{transform:translate(220px,175px) scaleY(-1)}to{transform:translate(-220px,175px) scaleY(-1)}}
 }
 @media(max-width:720px){.steps div+div{margin-top:16px}.tide svg{width:155%}}
+
+
+.guide .light-switch{cursor:pointer;background:transparent;color:inherit;padding:8px}
+.guide .light-switch svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.night .sampleHead b{color:#006850}

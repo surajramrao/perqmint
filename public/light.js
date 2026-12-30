@@ -7,18 +7,9 @@
   const fallback=setTimeout(release,8000)
   document.addEventListener('DOMContentLoaded',()=>{clearTimeout(fallback);release()},{once:true})
  }
- let button,timer,temporary
+ let button,dark=true
  function theme(){
-  clearTimeout(timer)
-  const now=new Date(),h=now.getHours(),night=h>=18||h<6
-  const until=new Date(now)
-  until.setHours(h<6?6:h<18?18:30,0,0,0)
-  let choice
-  try{
-   const saved=JSON.parse(sessionStorage.getItem('pq-light'))
-   if(saved?.until===+until)choice=saved.night
-  }catch{}
-  const dark=temporary?.until===+until?temporary.night:choice??night
+  try{dark=sessionStorage.getItem('pq-theme')!=='day'}catch{}
   root.classList.toggle('night',dark)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#061829':'#edf9f4')
   if(button){
@@ -26,12 +17,12 @@
    button.setAttribute('aria-label',button.title)
    button.innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 14a9 9 0 0 1-11-11A9.3 9.3 0 1 0 21 14Z"/></svg>'
    button.onclick=()=>{
-    temporary={night:!dark,until:+until}
-    try{sessionStorage.setItem('pq-light',JSON.stringify(temporary))}catch{}
+    dark=!dark
+    try{sessionStorage.setItem('pq-theme',dark?'night':'day')}catch{}
     theme()
    }
   }
-  timer=setTimeout(theme,Math.max(100,+until-Date.now()+20))
+
  }
  theme()
  addEventListener('pageshow',theme)
@@ -43,11 +34,12 @@
   document.body.append(meter)
   const hero=$('.hero')
   let band
+  button=document.createElement('button')
+  button.className='light-switch'
+  if(hero) $('.talk').after(button)
+  else $('header')?.append(button)
+  theme()
   if(hero){
-   button=document.createElement('button')
-   button.className='light-switch'
-   $('.talk').after(button)
-   theme()
    const waves=document.createElement('div')
    waves.className='veil'
    waves.setAttribute('aria-hidden','true')
@@ -90,16 +82,18 @@
 
 // The span-to-span distance includes the flex gap, so the seam stays invisible.
 function conveyor(strip,track,reduce){
- let period=0,x=0,v=0,grab=null,previous=0,visible=false,frame=0,paused=false
+ let speed=112,period=0,x=0,v=0,grab=null,previous=0,visible=false,frame=0,paused=false
  function place(){
   if(!period)return
   x=(x%period+period)%period
   track.style.transform='translate3d('+-x+'px,0,0)'
  }
  function measure(){
+  speed=Math.min(138,Math.max(80,innerWidth*.093))
   period=track.children[track.children.length/3].getBoundingClientRect().left-track.children[0].getBoundingClientRect().left
   place()
  }
+ new ResizeObserver(measure).observe(strip)
  new ResizeObserver(measure).observe(track)
  function run(){
   if(!frame&&visible&&!grab&&!reduce.matches&&!paused&&!document.hidden)frame=requestAnimationFrame(move)
@@ -109,7 +103,7 @@ function conveyor(strip,track,reduce){
   if(grab||paused||!visible||reduce.matches)return
   const dt=Math.min(.05,(time-previous)/1000)
   previous=time
-  x+=(42+v)*dt
+  x+=(speed+v)*dt
   v*=Math.exp(-4*dt)
   place()
   run()

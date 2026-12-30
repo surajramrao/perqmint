@@ -1,15 +1,25 @@
+import {miniature} from './miniatures.js'
 import {cinema} from './reel.js'
 import {ticket,wake} from './ticket.js'
 const $=s=>document.querySelector(s)
 const groups=[
- ['web','Websites & commerce','Websites','Business websites|Online stores|Customer portals|3D websites|Marketplace platforms'],
+ ['stock','ERP & inventory','ERP & stock','Inventory management|Warehouse management|Purchasing|Order management|ERP software'],
+ ['crm','CRM, learning & teams','CRM & LMS','Customer relationship management (CRM)|Learning management systems (LMS)|Staff attendance|Payroll software|Customer loyalty programs'],
+ ['code','SaaS & automation','SaaS & APIs','SaaS platforms|Workflow automation|Analytics dashboards|API integration|Cloud infrastructure|Custom business software'],
  ['app','Mobile & web apps','Mobile apps','Android apps|iOS apps|Progressive web apps|Booking systems|Delivery apps'],
- ['pay','Payments & billing','Payments','Payment integration|Point of sale|Recurring subscriptions|Invoicing|Payment reconciliation'],
- ['stock','Inventory & operations','Inventory','Inventory management|Warehouse management|Purchasing|Order management|ERP software'],
- ['crm','Customers & teams','CRM & LMS','Customer relationship management (CRM)|Learning management systems (LMS)|Staff attendance|Payroll software|Customer loyalty programs'],
- ['code','Custom software','Custom software','SaaS platforms|Workflow automation|Analytics dashboards|API integration|Cloud infrastructure|Custom business software']
+ ['web','E-commerce & websites','E-commerce','Business websites|Online stores|Customer portals|3D websites|Marketplace platforms'],
+ ['pay','Payments & billing','Payments','Payment integration|Point of sale|Recurring subscriptions|Invoicing|Payment reconciliation']
 ]
 const sectors={
+ 'Fashion & apparel':'Keep sizes and colours in sync across outlets. Reserve the last piece for pickup as soon as a shopper checks out.',
+ 'Plumbing & field services':'Turn a call into a scheduled visit. The plumber sees the address, logs parts on a phone and sends the invoice before leaving.',
+ 'Footwear':'Find a missing size at another branch and arrange a transfer while the customer is still in the store.',
+ 'Electronics':'Record the serial number at checkout so your service team can verify the warranty and assign repairs.',
+ 'Health & beauty':'Connect treatment bookings with product stock. Deduct supplies after each appointment and flag low stock.',
+ 'Consumer goods':'Turn a dealer order into a warehouse pick list, reserve the right batch and book dispatch.',
+ 'Lifestyle & home':'Let customers pick a finish, check warehouse availability and choose a delivery and assembly slot.',
+ 'SaaS products':'Set up a private workspace for each customer, invite team members and manage plan changes and recurring billing.',
+
  'Cafés':'Guests order by scanning a table QR code and pay at the counter. Each order appears on the kitchen screen and the owner’s dashboard, where owners can track sales, repeat visits and rewards.',
  'Restaurants':'Route orders to the right kitchen station, split bills and check which dishes sold out before dinner.',
  'Salons':'Match appointments to available stylists, send reminders and bring regulars back for their next visit.',
@@ -53,7 +63,7 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)})
 const industry=$('#industry'),type=$('#type'),service=$('#service'),dialog=$('dialog')
 fill(industry,names)
-fill(type,['Other',...names])
+for(const name of [...names].sort())$('#sectors').append(new Option(name,name))
 fill(service,['Help me choose','Multiple services'])
 for(const [key,title,,items] of groups){
  const group=document.createElement('optgroup')
@@ -84,6 +94,7 @@ form.onsubmit=async e=>{
  if(send.disabled)return
  const data=Object.fromEntries(new FormData(form))
  for(const key of Object.keys(data))data[key]=data[key].trim()
+ if(!data.business)data.business='Other'
  if(!data.name)fields.namedItem('name').setCustomValidity('Enter your name.')
  if(!/^\+?[0-9 ()-]+$/.test(data.mobile)||!/^\d{10,15}$/.test(data.mobile.replace(/\D/g,'')))
    fields.mobile.setCustomValidity('Enter 10 to 15 digits, including your country code if needed.')
@@ -156,14 +167,19 @@ groups.forEach(([id,title,label,list],i)=>{
  link.onclick=()=>{row.open=true}
  $('.rail').append(link)
 })
+document.querySelectorAll('[data-own]').forEach(btn=>btn.onclick=()=>{
+ if(names.includes(type.value))type.value=''
+ start()
+ type.focus()
+})
 const film=cinema($,industry)
 function show(user=true){
  $('.chooser p').textContent=sectors[industry.value]
- if(user)type.value=industry.value
+ 
  film(user)
  for(const el of $('.quick').children)el.setAttribute('aria-pressed',el.textContent===industry.value)
 }
-for(const name of names.slice(0,8)){
+for(const name of [names[0],names[1],'Grocery stores','Coaching centres','Manufacturers','Footwear','Electronics','SaaS products']){
  const btn=document.createElement('button')
  btn.textContent=name
  btn.onclick=()=>{industry.value=name;show()}
@@ -179,12 +195,38 @@ if(location.hash==='#enquiry')start()
 
 
 // Keep the process in normal document flow and run only while visible.
-function cafeProcess(){
+function projectProcess(){
+ // Keep each example together from the first call through launch.
+ const cases=[
+  {art:'tools',call:['Plumbing','Field team','Can I assign jobs without calling every plumber?','Let’s put visits on a shared calendar.'],
+   build:['Field app / Schedule','Leaking tap','Ravi · North zone','Friday · 2 pm','Assign visit','Job added to Ravi’s phone'],
+   test:['Field app','Visit 014','Ravi · 2 pm','Test booking','Slot available','Address saved','Plumber notified'],
+   live:['Field service / Live','Visit 012','Complete','Visit 013','On site','Visit 014','Assigned','Leaking tap · Ravi at 2 pm','Customer notified']},
+  {art:'shoe',call:['Footwear','Store manager','Can our stores stop selling the same last pair?','Let’s link checkout to stock.'],
+   build:['Inventory / Store sync','Trainers','UK 8 · Navy','1 pair left','Reserve pair','Stock linked to checkout'],
+   test:['Online store','Size 8','Last pair','Test checkout','Pair reserved','Stock now zero','Resale blocked'],
+   live:['Store inventory / Live','Size 6','In stock','Size 7','In stock','Size 8','Reserved','Online order · Store pickup','Stock updated across stores']},
+  {art:'school',call:['Education','Course coordinator','Can learners unlock a lesson after passing a quiz?','Let’s add a pass mark.'],
+   build:['LMS / Course editor','Algebra','Lesson 3 · Quiz','Pass mark 80%','Link next lesson','Course rule saved'],
+   test:['Student app','Quiz 3','Score 90%','Submit quiz','Score saved','Pass confirmed','Lesson unlocked'],
+   live:['Learning / Live','Lesson 2','Complete','Lesson 3','Passed','Lesson 4','Open','Equations · Practice set','Progress shared with tutor']}
+ ]
+ let current=0
+ function project({art,call,build,test,live}){
+  const populate=(selectors,values)=>selectors.split('|').forEach((sel,i)=>$(sel).textContent=values[i])
+  populate('#caller|#callerRole|.said|.answer',call)
+  populate('.chromeBar span|.menuArt strong|.menuArt small|.menuArt span|.builder .orderBar span|.buildTag',build)
+  populate('.orderPhone small|.orderPhone strong|.trial|.orderPhone .orderBar|.results div:nth-child(2)|.results div:nth-child(3)|.results div:nth-child(4)',test)
+  populate('.kitchen .workMeta span|.kitchenLine b|.kitchenLine span|.kitchenLine+.kitchenLine b|.kitchenLine+.kitchenLine span|.newTicket strong|.newTicket span|.newTicket div|.notice',live)
+  document.querySelectorAll('.workIcon').forEach((el,i)=>el.innerHTML=miniature(art,'process'+i))
+ }
+ project(cases[0])
  const stage=$('.workSet')
  const shots=[...stage.querySelectorAll('.workShot')]
  const rows=[...document.querySelectorAll('.workList li')]
  let timer,visible=false,index=0
  function select(i){
+  if(i===0&&index===shots.length-1)project(cases[++current%cases.length])
   index=i
   shots.forEach((shot,j)=>{
    shot.classList.toggle('current',i===j)
@@ -204,4 +246,4 @@ function cafeProcess(){
  document.addEventListener('visibilitychange',sync)
  new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']})
 }
-cafeProcess()
+projectProcess()

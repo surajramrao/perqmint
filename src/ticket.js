@@ -74,7 +74,10 @@ export function ticket($,dialog){
    const left=(width-diameter)/2+direction*diameter*.512+x
    const top=(height-diameter)/2+y
    rim.style.transform='translate3d('+left+'px,'+top+'px,0)'
-   copy.style.transform='translate3d('+(-left)+'px,'+(-top)+'px,0)'
+   const zoom=1.11
+   const u=diameter/2-(left+diameter/2)*zoom
+   const v=diameter/2-(top+diameter/2)*zoom
+   copy.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+zoom+')'
   }
  }
  function tick(t){
@@ -83,7 +86,7 @@ export function ticket($,dialog){
    const k=Math.min(1,(t-prev)/155)
    prev=t
    const tx=target?target[0]:Math.sin(t*.0011)*width*.052
-   const ty=target?target[1]:Math.sin(t*.0015)*height*.09
+   const ty=target?target[1]:Math.sin(t*.0015)*Math.min(height*.09,(height-diameter)*.28)
    x+=(tx-x)*k
    y+=(ty-y)*k
    position()
@@ -128,7 +131,7 @@ export function ticket($,dialog){
   focus(e.detail||'',100)
   pitch.textContent='Now they see '
   const highlight=document.createElement('em')
-  highlight.textContent=lastName+'.'
+  highlight.textContent=(e.detail?.trim()||'your business')+'.'
   pitch.append(highlight)
   measure()
   burst()

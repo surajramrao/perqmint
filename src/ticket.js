@@ -12,6 +12,7 @@ const concepts=[
  ['Stock levels','#dedaff','#40269d',Array.from({length:10},(_,i)=>`<rect x="${i*13+7}" y="${52-[14,22,18,36,25,34,30,42,38,46][i]}" width="9" height="${[14,22,18,36,25,34,30,42,38,46][i]}" rx="3" fill="${i===9?'#311672':'#947bf0'}"/>`).join('')],
  ['Loyalty pass','#a4f5ce','#005c47',`<rect x="23" y="5" width="94" height="54" rx="9"/><text fill="#baffe0" x="32" y="27" font-size="14">850 pts</text>${[0,1,2,3,4,5].map(i=>`<circle cx="${37+i*13}" cy="43" r="5" fill="${i<4?'#bbff73':'#408271'}"/>`).join('')}`]
 ]
+concepts.push(['Order a cake','#ffd5c1','#712743',`<ellipse cx="70" cy="56" rx="53" ry="6" fill="#eb9a9f"/><path d="M32 24h76v29H32z" fill="#ad4553"/><path d="M32 36h76v6H32z" fill="#fff1c2"/><path d="M29 23q0-8 8-8h66q9 0 8 8v6q-6 8-12-1-9 12-17 1-9 9-17 0-12 10-18 0-12 9-18 0Z" fill="#fffaf3"/><circle cx="71" cy="12" r="8" fill="#cf2548"/><path d="M71 9q-4-8 10-9" fill="none" stroke="#557d44" stroke-width="3"/><path d="M34 15q2-15 14 0M87 15q9-17 16 0" fill="white"/>`])
 // The control strip and the phone below are a self-contained illustration.
 // Only the actual form in app.js has a network submission path.
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
@@ -141,7 +142,7 @@ function story(){
  <rect id="storySubmit" x="-74" y="74" width="148" height="42" rx="21" fill="#007254"/>
  <text id="storyButton" text-anchor="middle" y="101" font-size="16" fill="white">Send enquiry</text>
  <path d="M-25 139h50" stroke="#093a33" stroke-width="3"/>
- <path d="M-78 105Q-118 92-123 45L-124-13Q-121-26-109-20L-81 21Q-72 37-83 52Z" fill="url(#pq-skin)"/>
+ <path d="M-46 212L-108 103Q-126 79-123 45L-124-13Q-121-26-109-20L-81 21Q-72 37-89 52L-96 66Q-97 144-75 153L-15 162Z" fill="url(#pq-skin)"/>
  <circle id="storyTouch" cx="42" cy="97" stroke="#2affa3" stroke-width="3"/>
  <g id="storyFinger"><path d="M128 191L44 110Q27 88 49 82Q58 80 83 102L123 129Q165 125 193 185" fill="url(#pq-skin)" stroke="#a95635" stroke-width="2"/><path d="M46 100Q40 89 51 88L66 97Q67 105 59 108Z" fill="#ffd3ad"/></g>
  </g>
@@ -160,10 +161,21 @@ function story(){
  <text id="storyAction" text-anchor="middle" y="57" fill="#00332c" font-size="16"></text>
  </g>
  </g>
+ <use href="#sharedScreen" id="storyApp"/>
  <g id="storyNetwork">
  ${repeat(5,i=>`<path class="storyLink" d="M355 101Q${180+i*82} 53 ${194+i*73} 275" pathLength="1" stroke="#aeffda" stroke-width="2" stroke-dasharray="1 1"/>`)}
  ${people}
- <g id="storyToast"><rect x="208" y="32" width="292" height="50" rx="25" fill="#baffd8"/><circle cx="235" cy="57" r="14" fill="#046d55"/><path d="M228 57l5 5 9-10" stroke="white" stroke-width="3"/><text id="storyNotice" x="260" y="64" fill="#07352b" font-size="19"/></g>
+ <g id="storyShareMotion"><g id="sharedScreen">
+ <rect x="-63" y="-87" width="126" height="180" rx="16" fill="#0a2a30" stroke="#acffdd" stroke-width="3"/>
+ <rect x="-55" y="-77" width="110" height="162" rx="10" fill="#ebfff7"/>
+ <rect x="-16" y="-73" width="32" height="5" rx="2" fill="#153d41"/>
+ <text x="0" y="-45" class="storyBrand" text-anchor="middle" font-size="13" fill="#07392e"></text>
+ <g id="shareImage" transform="translate(-48 -34) scale(.69)"></g>
+ <path d="M-43 23H38M-43 33H17" stroke="#80bba8" stroke-width="6"/>
+ <rect x="-48" y="47" width="96" height="26" rx="13" fill="#036854"/>
+ <text x="0" y="65" font-size="14" fill="#effff4" text-anchor="middle">Share ↗</text>
+ </g>
+ </g><g id="storyToast"><rect x="208" y="32" width="292" height="50" rx="25" fill="#baffd8"/><circle cx="235" cy="57" r="14" fill="#046d55"/><path d="M228 57l5 5 9-10" stroke="white" stroke-width="3"/><text id="storyNotice" x="260" y="64" fill="#07352b" font-size="19"/></g>
  ${repeat(6,i=>`<g class="storyLove"><path d="M0 11C-29-7-6-19 0-8C6-19 29-7 0 11" fill="${i%2?'#ff816b':'#ffdf6e'}" stroke="#fff" stroke-width="1.5"/></g>`)}
  </g>
  </svg>`
@@ -171,7 +183,7 @@ function story(){
 const clamp=n=>Math.max(0,Math.min(1,n))
 const ease=n=>{const k=clamp(n);return k*k*(3-2*k)}
 const stops=[0,4.4,9.1,13.3,19.5]
-const stills=[3,7,12,17]
+const stills=[3,7.25,12,17]
 const last=stops[4]
 const short=(s,n)=>Array.from(s).length>n?Array.from(s).slice(0,n-1).join('')+'…':s
 
@@ -180,7 +192,8 @@ function product(type,service){
   return [2,'Take bookings','Book a slot','Booking confirmed','book a slot']
  if(/Schools|Colleges|Coaching/.test(type))
   return [2,'Show my courses','Explore courses','New application','apply online']
- if(/Bakeries|Cafés|Restaurants/.test(type))
+ if(type==='Bakeries')return [9,'Sell cakes','Order a cake','Cake order received','order a cake']
+ if(/Cafés|Restaurants/.test(type))
   return [3,'Show my menu','Order online','New order received','order from your menu']
  if(/Farms|Grocery/.test(type))
   return [6,'Sell online','Shop now','New order received','order groceries']
@@ -190,7 +203,7 @@ function product(type,service){
   return [1,'Show my work','Request a quote','Quote requested','request a quote']
  if(/Professional|Manufacturers|Nonprofits/.test(type))
   return [0,'Show my services','Get in touch','Enquiry received','send an enquiry']
- return [4,'I need a website','Shop now','New order received','shop online']
+ return [4,'Build my site','Shop now','New order received','shop online']
 }
 export function ticket($,dialog){
  const art=$('.storyArt'),form=$('#enquiry'),play=$('#storyPlay')
@@ -199,7 +212,10 @@ export function ticket($,dialog){
  const many=selector=>Array.from(art.querySelectorAll(selector))
  const brands=many('.storyBrand'),flies=many('.storyFly'),crowd=many('.crowd'),links=many('.storyLink'),hearts=many('.storyLove')
  const chapters=[...dialog.querySelectorAll('.chapters button')]
- const show=(el,alpha)=>el.setAttribute('opacity',clamp(alpha))
+ const show=(el,alpha)=>{
+  const next=String(clamp(alpha))
+  if(el.getAttribute('opacity')!==next)el.setAttribute('opacity',next)
+ }
  const pose=(el,t)=>el.setAttribute('transform',t)
  const move=(x,y)=>'translate('+x+' '+y+')'
  const size=(s,x=0,y=0)=>move(x,y)+' scale('+s+') '+move(-x,-y)
@@ -209,12 +225,16 @@ export function ticket($,dialog){
   name=(raw||'').trim()||'Your business'
   const service=$('#service').value
   channel=/apps|mobile|Android|iOS/i.test(service)?'app':'website'
-  selection=product($('#type').value,service)
+  const industry=$('#type').value
+  const bakery=/\b(bakery|bakes|cakes|sweets)\b/i.test(name)
+  selection=product(industry==='Other'&&bakery?'Bakeries':industry,service)
   if(channel==='app')selection[1]='I need an app'
   brands.forEach(el=>write(el,short(name,15)))
   const [,bg,ink,svg]=concepts[selection[0]]
   // Only static, locally authored vector artwork is inserted as markup.
   parts.storyHero.innerHTML=`<rect width="140" height="64" rx="5" fill="${bg}"/><g transform="translate(39 0) scale(.44 1)" fill="${ink}">${svg}</g>`
+  parts.shareImage.innerHTML=`<rect width="140" height="64" rx="6" fill="${bg}"/><g fill="${ink}">${svg}</g>`
+  write(parts.sharedScreen.querySelector('text'),short(name,12))
   write(parts.storyAction,selection[2]+'   →')
   scene=-1
  }
@@ -222,9 +242,9 @@ export function ticket($,dialog){
   if(scene===step)return
   scene=step
   const copy=[
-   ['They’re looking.','Can they find you?','Your shop is open. Without a website, a customer searching nearby can miss it.'],
-   ['One quick enquiry.','A plan with Perqmint.','Tell us what customers should be able to do. We’ll plan the right '+channel+' with you.'],
-   ['Your '+channel+' goes live.','You’re in plain sight.','We design, build and launch a place where customers can '+selection[4]+'.'],
+   ['They’re looking.','Can they find you?','You can see your shop from across the street. A customer searching online can’t.'],
+   ['One quick enquiry.','One team to build it.','Tell us what customers should be able to do. We’ll plan the right '+channel+' with you.'],
+   ['Your '+channel+' goes live.','You’re in plain sight.','We build your '+channel+' so customers can find you and '+selection[4]+'.'],
    ['One link travels','from phone to phone.','Someone finds you, shares your link and friends tap through to '+selection[4]+'.'],
    ['Now they see',short(name==='Your business'?'your business':name,19)+'.','Customers can '+selection[4]+' even after closing time. You can follow up in one place.']
   ][step]
@@ -239,7 +259,7 @@ export function ticket($,dialog){
   show(p.storyShade,.49+.28*up-.41*launch)
   const scanX=376+Math.sin(t*2.15)*70*(1-at(1.8,1.45))
   const scanY=162+Math.sin(t*2.65)*39*(1-at(2,1.6))-22*at(2,1.4)
-  const zoom=1.2+at(.3,1.7)*1.15
+  const zoom=1.18+at(.3,1.7)*.74
   show(p.storyScan,1-at(3.75,.42))
   pose(p.storyZoom,move(scanX,scanY))
   pose(p.storyDetail,'scale('+zoom+') '+move(-scanX,-scanY))
@@ -254,7 +274,10 @@ export function ticket($,dialog){
   pose(p.storyMan,move(-10*up,3*Math.sin(t*2.2)))
   show(p.storyPhone,up)
   pose(p.storyPhone,move(329,181+270*(1-up))+' rotate('+(-23*(1-up)+1.6*Math.sin(t*2))+') scale('+(0.52+up*.48)+')')
-  const typing=(text,start)=>Array.from(short(text,15)).slice(0,Math.round(clamp((t-start)/.78)*Array.from(short(text,15)).length)).join('')
+  const typing=(text,start)=>{
+   const letters=Array.from(short(text,15))
+   return letters.slice(0,Math.round(clamp((t-start)/.78)*letters.length)).join('')
+  }
   write(p.storyTyping,typing(name,5))
   write(p.storyRequest,typing(selection[1],5.95))
   const tap=at(6.74,.61)-at(7.42,.5)
@@ -264,6 +287,8 @@ export function ticket($,dialog){
   write(p.storyButton,t>=7.37?'Sent  ✓':'Send enquiry')
   p.storySubmit.setAttribute('fill',t>=7.37?'#123839':'#007254')
   show(p.storyLaunch,at(9,.2)-at(13.17,.65))
+  show(p.storyApp,channel==='app'?at(10.02,1.14)-at(13.17,.65):0)
+  pose(p.storyApp,move(351,167)+' scale('+(.6+.84*at(10.02,1.14))+')')
   if(t>9&&t<14){
    const spread=at(9.2,1.9)
    p.storyPulse.setAttribute('r',spread*234)
@@ -274,7 +299,7 @@ export function ticket($,dialog){
     pose(node,move(348+Math.cos(a)*u*u*313,167+Math.sin(a)*u*u*251)+' rotate('+(u*Math.sin(a)*22)+') scale('+(u*1.48+.08)+')')
    })
    const open=at(10.02,1.14)
-   show(p.storySite,open)
+   show(p.storySite,channel==='app'?0:open)
    pose(p.storySite,move(351,169+40*(1-open))+' scale('+(.36+open*.76-.12*at(11.16,.29))+')')
   }
   show(p.storyNetwork,at(13.28,.33))
@@ -285,6 +310,9 @@ export function ticket($,dialog){
     links[i].setAttribute('stroke-dashoffset',1-at(13.2+i*.38,.47))
     show(links[i],.7*(1-at(15.6,1)))
    })
+   const share=at(13.28,.42)-at(15.02,.68)
+   show(p.storyShareMotion,share)
+   pose(p.storyShareMotion,move(351+92*at(14.97,.72),166+75*(1-share))+' rotate('+(8-17*share)+') scale('+(.16+.74*share)+')')
    const notice=t<14.65?'Link shared':t<16.2?'Website opened':selection[3]
    write(p.storyNotice,notice.replace('Website',channel==='app'?'App':'Website'))
    pose(p.storyToast,move(0,12*(1-at(13.3,.4))))
@@ -303,7 +331,7 @@ export function ticket($,dialog){
  function tick(now){
   if(paused||!dialog.open)return
   if(now-previous>=30){
-   t=Math.min(last,t+Math.min(100,now-previous)/1000)
+   t=Math.min(last,t+(now-previous)/1000)
    previous=now
    render()
    if(t>=last){paused=true;controls();return}
@@ -327,6 +355,7 @@ export function ticket($,dialog){
   personalise(e.detail)
   seek(reduced.matches?last:9.1,reduced.matches)
  })
+ document.addEventListener('visibilitychange',()=>{previous=performance.now()})
  dialog.addEventListener('close',()=>cancelAnimationFrame(frame))
  reduced.addEventListener('change',()=>{if(dialog.open)seek(reduced.matches?stills[0]:0,reduced.matches)})
  return ()=>{

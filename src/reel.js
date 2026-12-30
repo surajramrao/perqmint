@@ -49,7 +49,7 @@ const clamp=n=>Math.max(0,Math.min(1,n))
 const ease=n=>1-(1-clamp(n))**3
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const duration=8100
-export function cinema($,industry){
+export function cinema($,industry,advance){
  const article=$('#industries article')
  article.removeAttribute('aria-live')
  $('.counter').remove()
@@ -68,12 +68,12 @@ export function cinema($,industry){
  </div>
  <div class="seal"><svg viewBox="0 0 32 32"><path d="M6 16l7 7 13-14" /></svg></div>
  <div class="shot"></div></div>
- <div class="filmbar"><h3 aria-live="polite"></h3><button class="replay" aria-label="Replay animation"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg></button></div>
- <div class="scrub"><output aria-hidden="true">0:00</output><input type="range" min="0" max="8100" step="10" value="0" aria-label="Scrub business demo"><span>0:08</span></div>
+ <div class="filmbar"><h3></h3></div>
+ <div class="filmProgress" aria-hidden="true"><i></i></div>
  <div class="transcript"></div>`
- const prop=$('.prop'),slip=$('.slip'),stamp=$('.seal'),shot=$('.shot'),sky=$('.satellites'),bar=$('.scrub input'),stage=$('.screen'),planet=$('.planet')
+ const prop=$('.prop'),slip=$('.slip'),stamp=$('.seal'),shot=$('.shot'),sky=$('.satellites'),bar=$('.filmProgress i'),planet=$('.planet')
  sky.innerHTML=Array.from({length:19},(_,i)=>'<i style="--i:'+i+';left:'+(7+i*47%87)+'%;top:'+(14+i*i*11%64)+'%"></i>').join('')
- let frame=0,start=0,clock=0,act=-1,story=[],drag=null,seen=false,playing=false
+ let frame=0,start=0,clock=0,act=-1,story=[],visible=false
  const receipt=$('.receipt')
  // Decorative scan motif, with no embedded destination.
  const mosaic='<svg viewBox="0 0 21 21" aria-hidden="true">'+Array.from({length:441},(_,i)=>{
@@ -93,11 +93,8 @@ export function cinema($,industry){
    const qr=story[0]==='cup'&&part===0
    receipt.className='receipt state'+part+(qr?' qr':'')
    receipt.innerHTML=qr?mosaic:''
-   bar.setAttribute('aria-valuetext',shot.textContent+' – '+$('.slip strong').textContent)
   }
-  bar.value=clock
-  bar.style.setProperty('--pos',clock/duration*100+'%')
-  $('.scrub output').textContent='0:0'+Math.floor(clock/1000)
+  bar.style.transform='scaleX('+clock/duration+')'
   const pop=ease(f*4.3),sweep=Math.sin(f*Math.PI),enter=ease(t*3.8),middle=ease((t-.88)*3)-ease((t-1.9)*3)
   receipt.style.setProperty('--scan',(50-49*Math.cos(f*12))+'%')
   receipt.style.setProperty('--reveal',100-100*ease(f*1.25)+'%')
@@ -134,67 +131,49 @@ export function cinema($,industry){
   sky.style.transform='rotate('+t*18+'deg) scale('+(1+.17*flare)+')'
   article.style.setProperty('--light',(36+24*Math.sin(t*3))+'%')
  }
+ const dialog=$('dialog')
+ function active(){
+  return visible&&!document.hidden&&!dialog.open&&!motion.matches&&story.length
+ }
  function tick(now){
   frame=0
-  draw(now-start)
-  if(clock<duration && playing)frame=requestAnimationFrame(tick)
-  else playing=false
- }
- function stop(){cancelAnimationFrame(frame);frame=0;playing=false}
- function play(from=0){
-  stop()
-  draw(from)
-  if(motion.matches)return
-  start=performance.now()-from
-  playing=true
+  if(!active())return
+  if(now-start>=duration){
+   advance()
+   return
+  }
+  draw(Math.max(0,now-start))
   frame=requestAnimationFrame(tick)
  }
+ function sync(){
+  cancelAnimationFrame(frame)
+  frame=0
+  if(active()){
+   start=performance.now()-clock
+   frame=requestAnimationFrame(tick)
+  }
+ }
  function select(user){
-  stop()
   story=stories[industry.value].split('|')
   act=-1
   $('.filmbar h3').textContent=industry.value
   article.style.setProperty('--hue',hues[industry.selectedIndex])
   prop.innerHTML=miniature(story[0])
   $('.transcript').textContent=[1,3,5].map(i=>story[i]+' — '+story[i+1]).join('. ')
-  draw(1550)
+  draw(motion.matches?1550:0)
   if(user){
-   seen=true
-   if(article.getBoundingClientRect().bottom>innerHeight || article.getBoundingClientRect().top<0)
+   const box=article.getBoundingClientRect()
+   if(box.bottom>innerHeight||box.top<0)
     article.scrollIntoView({block:'center',behavior:motion.matches?'instant':'smooth'})
-   if(!motion.matches)play()
   }
+  sync()
  }
  new IntersectionObserver(([entry])=>{
-  if(entry.intersectionRatio>.5&&!seen){seen=true;if(!motion.matches)play()}
-  if(!entry.isIntersecting&&playing&&clock>500){stop();draw(duration)}
- },{threshold:[0,.5]}).observe(article)
- function labelReplay(){$('.replay').setAttribute('aria-label',motion.matches?'Next scene':'Replay animation')}
- labelReplay()
- motion.addEventListener('change',()=>{stop();draw(1550);labelReplay()})
- $('.replay').onclick=()=>motion.matches?draw(((act+1)%3+.45)*2700):play()
- bar.oninput=()=>{stop();draw(+bar.value)}
- stage.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  drag={x:e.clientX,id:e.pointerId,time:clock,moved:false}
-  stage.setPointerCapture(e.pointerId)
- }
- stage.onpointermove=e=>{
-  if(drag?.id!==e.pointerId)return
-  const dx=e.clientX-drag.x
-  if(Math.abs(dx)<4&&!drag.moved)return
-  stop();drag.moved=true
-  draw(drag.time+dx*duration/stage.clientWidth)
- }
- stage.onpointerup=e=>{
-  if(drag?.id!==e.pointerId)return
-  if(!drag.moved){
-   if(motion.matches)draw(((act+1)%3+.45)*2700)
-   else if(playing)stop()
-   else play(clock>=duration?0:clock)
-  }else if(!motion.matches)play(clock)
-  drag=null
- }
- stage.onpointercancel=()=>{drag=null}
+  visible=entry.isIntersecting
+  sync()
+ }).observe(article)
+ document.addEventListener('visibilitychange',sync)
+ new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']})
+ motion.addEventListener('change',()=>{draw(motion.matches?1550:0);sync()})
  return select
 }

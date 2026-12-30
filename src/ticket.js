@@ -206,7 +206,7 @@ function product(type,service){
  return [4,'Build my site','Shop now','New order received','shop online']
 }
 export function ticket($,dialog){
- const art=$('.storyArt'),form=$('#enquiry'),play=$('#storyPlay')
+ const art=$('.storyArt'),form=$('#enquiry')
  art.innerHTML=story()
  const parts=Object.fromEntries([...art.querySelectorAll('[id]')].map(node=>[node.id,node]))
  const many=selector=>Array.from(art.querySelectorAll(selector))
@@ -253,6 +253,7 @@ export function ticket($,dialog){
  }
  function render(){
   const p=parts
+  art.style.opacity=reduced.matches?'1':String(ease(t/.34)-ease((t-last+.38)/.38))
   const at=(start,duration)=>ease((t-start)/duration)
   describe(t<4.4?0:t<9.1?1:t<13.3?2:t<16.5?3:4)
   const lower=at(3.9,.78),up=at(4.37,.72)-at(8.6,.64),launch=at(9.1,1.25)
@@ -323,28 +324,22 @@ export function ticket($,dialog){
    })
   }
  }
- function controls(){
-  const end=t>=last
-  play.setAttribute('aria-label',end?'Replay story':paused?'Play story':'Pause story')
-  play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(end?'<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/>':paused?'<path fill="currentColor" d="M7 4l12 8-12 8Z"/>':'<path stroke-width="4" d="M8 5v14M16 5v14"/>')+'</svg>'
- }
  function tick(now){
   if(paused||!dialog.open)return
   if(now-previous>=30){
-   t=Math.min(last,t+(now-previous)/1000)
+   t=(t+(now-previous)/1000)%last
    previous=now
    render()
-   if(t>=last){paused=true;controls();return}
+
   }
   frame=requestAnimationFrame(tick)
  }
  function seek(time,stop){
   cancelAnimationFrame(frame)
   t=time;paused=stop;previous=performance.now()
-  render();controls()
+  render()
   if(!paused&&dialog.open)frame=requestAnimationFrame(tick)
  }
- play.onclick=()=>seek(t>=last?0:t,!paused)
  chapters.forEach((button,i)=>button.onclick=()=>seek(paused?stills[i]:stops[i]+.04,paused))
  form.addEventListener('input',e=>{
   if(['company','service','business'].includes(e.target.name)){

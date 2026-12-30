@@ -146,11 +146,17 @@ function start(){
       x:(1+projected.x)/2,y:(1-projected.y)/2
     }}))
   }
+  let glide=0
   function paint(now=0){
     frame=0
     if(!visible || document.hidden || area.hasAttribute("data-painting")) return
     if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
     const dt=Math.max(.001,Math.min(.033,(now-last)*.001))
+    if(!drag&&glide){
+      yaw+=glide*dt
+      glide*=Math.exp(-6*dt)
+      if(Math.abs(glide)<.015)glide=0
+    }
     const blend=1-Math.exp(-dt*26)
     point.x+=(target.x-point.x)*blend
     point.y+=(target.y-point.y)*blend
@@ -164,7 +170,7 @@ function start(){
     renderer.render(scene,camera)
     trackSprout()
     area.classList.add('rendered')
-    if(now<pressUntil||(!stopped&&!drag)||point.z!==goal||(contact&&Math.hypot(target.x-point.x,target.y-point.y)>.003)) request()
+    if(glide||now<pressUntil||(!stopped&&!drag)||point.z!==goal||(contact&&Math.hypot(target.x-point.x,target.y-point.y)>.003)) request()
   }
   function request(){if(!frame)frame=requestAnimationFrame(paint)}
   const resize=()=>{
@@ -184,6 +190,7 @@ function start(){
   addEventListener('scroll',()=>{if(contact&&!drag)release();if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0 || drag)return
+    glide=0
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
     canvas.setPointerCapture(e.pointerId)
   }
@@ -198,11 +205,45 @@ function start(){
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId){drag=null;request()}
   }
+  // Keep the thumb below the model. The highlight traces the same horizontal
+  // position across the glass while vertical swipes still scroll the page.
+  const pad=area.querySelector('.turnPad')
+  function illuminate(e){
+    const r=pad.getBoundingClientRect()
+    const u=Math.max(-1,Math.min(1,2*(e.clientX-r.left)/r.width-1))
+    target.set(u*camera.right*.78,Math.cos(3*u)*camera.top*.38)
+    if(!contact)point.set(target.x,target.y,0)
+    contact=true
+    request()
+  }
+  pad.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||drag)return
+    glide=0
+    drag={id:e.pointerId,x:e.clientX,last:e.clientX,at:e.timeStamp,yaw,velocity:0,gain:Math.PI*1.3/pad.clientWidth}
+    pad.setPointerCapture(e.pointerId)
+    illuminate(e)
+  }
+  pad.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    const dx=e.clientX-drag.last
+    const speed=dx*drag.gain*1000/Math.max(8,e.timeStamp-drag.at)
+    drag.velocity=.58*drag.velocity+.42*Math.max(-7,Math.min(7,speed))
+    drag.last=e.clientX
+    drag.at=e.timeStamp
+    yaw=drag.yaw+(e.clientX-drag.x)*drag.gain
+    illuminate(e)
+  }
+  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return
+    glide=e.type==='pointerup'&&!stopped&&e.timeStamp-drag.at<85?drag.velocity:0
+    drag=null
+    release()
+  }
   canvas.onkeydown=e=>{
-    if(e.key===' '){e.preventDefault();stopped=!stopped;request()}
+    if(e.key===' '){e.preventDefault();stopped=!stopped;glide=0;request()}
     if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.18:.18;request()}
   }
-  reduced.onchange=()=>{stopped=reduced.matches;request()}
+  reduced.onchange=()=>{stopped=reduced.matches;glide=0;request()}
   canvas.addEventListener('webglcontextlost',()=>{area.classList.remove('rendered');visible=false})
   canvas.addEventListener('webglcontextrestored',()=>{visible=true;request()})
   resize()

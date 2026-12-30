@@ -520,7 +520,11 @@ function makeCast(root, id) {
   if (travelling) {
     const measure = () => { span = Math.max(0, document.documentElement.clientWidth - dock.offsetWidth - 24) }
     measure()
-    new ResizeObserver(measure).observe(dock)
+    // The intro temporarily hides the scrollbar. Remeasure the available
+    // track when it returns, even if the window itself was not resized.
+    const trackObserver = new ResizeObserver(measure)
+    trackObserver.observe(dock)
+    trackObserver.observe(document.documentElement)
     addEventListener('resize', measure)
     dock.insertAdjacentHTML('beforeend','<span class="carriage" aria-hidden="true"><i></i><i></i><i></i><i></i></span>')
   }

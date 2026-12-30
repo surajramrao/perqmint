@@ -86,15 +86,30 @@ form.onsubmit=async e=>{
  const controller=new AbortController()
  const timer=setTimeout(()=>controller.abort(),18000)
  try{
-  const response=await fetch(form.action,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'},signal:controller.signal})
-  if(!response.ok||(await response.json()).received!==true)throw Error()
+  const response=await fetch(form.action,{method:'POST',body:JSON.stringify(data),headers:{'X-Enquiry-Mode':'prepare','Content-Type':'application/json'},signal:controller.signal})
+  if(!response.ok)throw Error('validation '+response.status)
+  const checked=await response.json()
+  // During rollout an older server may already have sent the message.
+  if(checked.received!==true){
+   if(!checked.fields)throw Error('missing fields')
+   const result=await fetch('https://formsubmit.co/ajax/surajatkari.work@gmail.com',{
+    method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify(checked.fields),signal:controller.signal,credentials:'omit',redirect:'error'
+   })
+   if(!result.ok)throw Error('forwarding '+result.status)
+   const payload=await result.json()
+   if(/activat|captcha|confirm your email/i.test(payload.message||''))throw Error('provider verification required')
+   if(payload.success!==true&&payload.success!=='true')throw Error('provider declined')
+  }
   form.reset()
   form.hidden=true
   thanks.hidden=false
   $('#title').textContent='Enquiry received.'
   dialog.scrollTop=0
   if(dialog.open)thanks.focus({preventScroll:true})
- }catch{
+ }catch(error){
+  const reason=/^(validation \d+|forwarding \d+|missing fields|provider verification required|provider declined)$/.test(error.message)?error.message:error.name
+  console.warn('Enquiry failed: '+reason)
   problem.textContent='We couldn’t confirm your enquiry. Please try again in a moment.'
  }finally{
   clearTimeout(timer)

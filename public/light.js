@@ -101,7 +101,7 @@ function conveyor(strip,track,reduce){
  function move(time){
   frame=0
   if(grab||paused||!visible||reduce.matches)return
-  const dt=Math.min(.05,(time-previous)/1000)
+  const dt=Math.min(.22,(time-previous)/1000)
   previous=time
   x+=(speed+v)*dt
   v*=Math.exp(-4*dt)

@@ -83,32 +83,32 @@ const show = (x, y, size, angle) => {
   leaf.style.transform =
     'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + angle + 'deg) scale(' + size / 100 + ')'
 }
-let intro, frame, flight, grip, call, pin, stage
-let startTime, last, position, peek
+let intro, frame, grip, call, pin, stage
+let startTime
 function request() {
   if (!frame) frame = requestAnimationFrame(update)
 }
 function attach() {
   stage = 'attached'
   area.dataset.sprout = ''
-  cue.textContent = 'Drag to release the sprout'
+  cue.textContent = 'Drag to rotate'
   request()
 }
 canvas.addEventListener('finpoint', (event) => {
   pin = event.detail
-  if (!intro && !flight && !call && stage === 'attached' && scrollY < 45) draw(perch())
+  if (!intro && !call && stage === 'attached' && scrollY < 45) draw(perch())
 })
 function perch() {
   const r = canvas.getBoundingClientRect()
   const p = area.classList.contains('rendered') && pin ? pin : { x: 0.46, y: 0.166 }
   const x = r.left + p.x * r.width,
     y = r.top + p.y * r.height
-  return (position = {
+  return {
     x,
     y,
     size: Math.min(96, r.width * 0.19),
     angle: Math.max(-46, Math.min(46, (p.x - 0.43) * 95)),
-  })
+  }
 }
 function draw(p) {
   show(p.x, p.y, p.size, p.angle)
@@ -129,7 +129,7 @@ function endIntro() {
 function begin() {
   if (reduced.matches || intro) return
   window.scrollTo({ top: 0, behavior: 'instant' })
-  flight = grip = call = peek = null
+  grip = call = null
   dock.classList.remove('ready')
   dock.inert = true
   leaf.style.display = ''
@@ -244,65 +244,13 @@ function paintIntro(now) {
   if (t >= 5.76) endIntro()
 }
 
-function drop(speed) {
-  if (stage !== 'attached' || intro || reduced.matches) return
-  const origin = position || perch()
-  flight = { origin, progress: 0, from: scrollY, boost: speed }
-  stage = 'dropping'
-  delete area.dataset.sprout
-  cue.textContent = 'Drag to rotate'
-  last = performance.now()
-  burst(origin.x, origin.y, 9)
-  request()
-}
 function landing() {
   const r = service.querySelector('.kicker').getBoundingClientRect()
   return { x: r.right - 35, y: r.bottom + 2, size: 53, angle: 10 }
 }
-function fall(now) {
-  const f = flight
-  const dt = Math.max(0, Math.min(1000, now - last))
-  last = now
-  f.progress = clamp(f.progress + (dt + f.boost * 470 * (1 - Math.exp(-dt / 470))) / 4500)
-  f.boost *= Math.exp(-dt / 470)
-  const q = f.progress,
-    u = ease((q - 0.19) / 0.81)
-  const target = service.getBoundingClientRect().top + scrollY - 54
-  if (target > f.from) window.scrollTo({ top: mix(f.from, target, u), behavior: 'instant' })
-  const a = f.origin,
-    b = landing(),
-    side = a.x > innerWidth / 2 ? -1 : 1
-  const sweep = Math.sin(Math.PI * q)
-  const x = mix(a.x, b.x, ease(q)) + side * sweep * innerWidth * (0.14 + 0.055 * Math.sin(q * 12))
-  const y = mix(a.y, Math.min(innerHeight * 0.81, a.y + 110), ease(q / 0.36))
-  show(
-    x,
-    mix(y, Math.min(innerHeight * 0.82, b.y), ease((q - 0.32) / 0.68)),
-    mix(a.size, b.size, ease(q)),
-    mix(a.angle, b.angle, q) + sweep * (45 * Math.sin(q * 11) + 20),
-  )
-  if (q === 1) {
-    flight = null
-    stage = 'landed'
-    burst(b.x, b.y, 10)
-    peek = now
-  }
-}
 function follow(now) {
   const top = service.getBoundingClientRect().top
   const at = landing()
-  if (peek) {
-    const t = (now - peek) / 1000
-    if (t < 2.5 && Math.abs(top - 54) < 4) {
-      // A quick peek around the edge once the first service is in view.
-      const out = ease((t - 0.45) / 0.58) - ease((t - 1.65) / 0.85)
-      const lean = Math.sin(Math.PI * clamp((t - 1.07) / 0.56))
-      show(mix(at.x, innerWidth + 42, out) - lean * 36, at.y + 12 * out, 53, 10 - out * 45 - lean * 20)
-      request()
-      return
-    }
-    peek = 0
-  }
   const docked = at.y < 25
   dock.classList.toggle('ready', docked)
   dock.inert = !docked
@@ -339,7 +287,6 @@ function update(now) {
   frame = 0
   if (reduced.matches) return
   if (intro) paintIntro(now)
-  else if (flight) fall(now)
   else if (call) {
     const q = clamp((now - call.start) / 1260),
       u = ease(q / 0.29) - ease((q - 0.62) / 0.38)
@@ -350,17 +297,12 @@ function update(now) {
       follow(now)
     }
   } else follow(now)
-  if (intro || flight || call) request()
+  if (intro || call) request()
 }
 
-// Only intentional movement starts the journey. A new gesture returns control.
 function interrupt() {
   if (intro) return
-  if (flight) {
-    flight = null
-    stage = 'landed'
-  }
-  call = grip = peek = null
+  call = grip = null
   request()
 }
 addEventListener('wheel', interrupt, { passive: true })
@@ -368,8 +310,8 @@ addEventListener(
   'pointerdown',
   (e) => {
     if (intro) return
-    if (e.target !== canvas || !flight) interrupt()
-    if (e.target === canvas && e.isPrimary && e.button === 0 && !reduced.matches)
+    interrupt()
+    if (!area.classList.contains("rendered") && e.target === canvas && e.isPrimary && e.button === 0 && !reduced.matches)
       grip = { x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp, distance: 0 }
   },
   true,
@@ -379,11 +321,9 @@ addEventListener(
   (e) => {
     if (!grip || e.pointerId !== grip.id) return
     const d = Math.hypot(e.clientX - grip.x, e.clientY - grip.y)
-    const velocity = clamp(d / Math.max(10, e.timeStamp - grip.time) / 1.5) * 3.6
     grip.distance += d
     Object.assign(grip, { x: e.clientX, y: e.clientY, time: e.timeStamp })
     if (grip.distance >= 14) {
-      if (!area.classList.contains('rendered')) {
         const poster = area.querySelector('.poster')
         poster.getAnimations().forEach((a) => a.cancel())
         poster.animate(
@@ -393,9 +333,6 @@ addEventListener(
           ],
           { duration: 620, easing: 'ease-out' },
         )
-      }
-      if (flight) flight.boost = velocity
-      else drop(velocity)
     }
   },
   { passive: true },
@@ -404,10 +341,7 @@ for (const name of ['pointerup', 'pointercancel']) addEventListener(name, () => 
 addEventListener(
   'keydown',
   (e) => {
-    if (e.target === canvas && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-      if (flight) flight.boost = 2
-      else drop(1)
-    } else if (intro && e.key === 'Tab') {
+    if (intro && e.key === 'Tab') {
       endIntro()
       brand.focus({ preventScroll: true })
       e.preventDefault()
@@ -419,15 +353,14 @@ addEventListener('click', (e) => {
   if (
     reduced.matches ||
     intro ||
-    flight ||
-    !['attached', 'landed', 'dock'].includes(stage) ||
-    e.composedPath().some((el) => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea,.turnPad')) ||
+    !['attached', 'dock'].includes(stage) ||
+    e.composedPath().some((el) => el.matches?.('button,a,canvas,dialog,select,summary,input,textarea,.turnPad,.buildDeck,.art')) ||
     getSelection()?.toString()
   )
     return
   const dockBox = dock.getBoundingClientRect()
   const origin =
-    stage === 'dock' ? { x: dockBox.left + 20, y: dockBox.top + 20, size: 48 } : stage === 'landed' ? landing() : perch()
+    stage === 'dock' ? { x: dockBox.left + 20, y: dockBox.top + 20, size: 48 } : perch()
   if (origin.y > innerHeight) return
   leaf.style.display = ''
   call = { origin, x: e.clientX, y: e.clientY, start: performance.now() }
@@ -438,7 +371,7 @@ addEventListener(
   'scroll',
   () => {
     if (intro) return
-    if (!flight) call = null
+    call = null
     request()
   },
   { passive: true },

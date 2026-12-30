@@ -205,13 +205,43 @@ function product(type,service){
   return [0,'Show my services','Get in touch','Enquiry received','send an enquiry']
  return [4,'Build my site','Shop now','New order received','shop online']
 }
+// Each scene illustrates a change in the business, using fictional records.
+const examples={
+ stock:['Inventory','A sale at the till.','Stock updates.','Coffee beans · 1 kg','12 bags','3 sold','9 left','Reorder alert · below 10 bags','Connect counter sales and online orders so both use the same stock count.','I need to track stock across stores and get low-stock alerts.'],
+ crm:['CRM','A new lead.','A clear next step.','Asha · Site visit','New enquiry','Assigned','Riya','Follow-up booked · 4 pm','Give each enquiry an owner and a reminder so your team knows who calls next.','I want to assign leads to sales reps and schedule follow-ups.'],
+ lms:['LMS','One lesson done.','The next unlocks.','Product training','Lesson 3','Quiz score','9 / 10','Lesson 4 unlocked','Learners take quizzes and move ahead. Trainers see who needs a hand.','We need video lessons, quizzes and progress reports for each batch.'],
+ saas:['SaaS','One product.','Many companies.','Studio North','Free trial','Upgrade','Pro plan','5 seats · Monthly billing','Give each company its own workspace, team permissions and subscription.','We’re launching a subscription product with separate accounts for each company.'],
+ pay:['Payments','A payment arrives.','The books match.','Invoice #1042','₹2,400','UPI','Paid','Receipt issued · ₹0 due','Match payments to invoices and send customers a receipt automatically.','I want to collect UPI payments and match them to invoices.'],
+ app:['Mobile apps','A tap on a phone.','A slot reserved.','Haircut · Friday','4:30 pm','Book','Confirmed','Appointment added to calendar','Customers book on their phones and your team sees the new appointment.','Customers should be able to book, reschedule and get reminders in our app.'],
+ web:['Websites & stores','Found online.','Ready to order.','Online shop','Sneakers','Size 8','₹1,499','Order received · 1 pair','Turn a search into a visit to your store, where customers can browse and buy.','Customers should be able to find our shop, check sizes and order online.'],
+ code:['Automation','An order comes in.','Work gets assigned.','Order #1024','Approved','Route to','Packing','Dispatch team notified','Connect your existing tools so nobody has to copy an order from one system to another.','I want orders to create packing tasks automatically and update my reports.'],
+ staff:['Team operations','A shift ends.','Hours are logged.','Monday · Team A','9 am','Clock out','5 pm','8 hours added to timesheet','Bring attendance, shift hours and payroll records together for your team.','I need to track shifts, attendance and payroll in one place.']
+}
+function areaFor(option){
+ const area=option.parentElement.dataset.area
+ if(!area)return 'all'
+ if(option.value.includes('LMS'))return 'lms'
+ if(option.value.includes('SaaS'))return 'saas'
+ if(/attendance|Payroll/.test(option.value))return 'staff'
+ return area
+}
+const illustrations={
+ stock:'<path fill="#c08747" d="M18 34h84v62H18z"/><path fill="#ffcf85" d="M18 34l24-20h54l6 20z"/><path fill="#ffe8b0" d="M18 34h60v62H18z"/><path fill="#f1a657" d="M41 34h14v28H41z"/><path stroke="#65472f" stroke-width="4" d="M27 82h22"/>',
+ crm:'<circle cx="60" cy="36" r="24" fill="#ffbc83"/><path fill="#18384a" d="M35 38Q28 8 60 8T85 39L67 23Q56 34 35 38"/><path fill="#038068" d="M18 97Q20 60 60 60T102 97Z"/>',
+ lms:'<path fill="#7351bd" d="M22 48v29q38 27 76 0V48"/><path fill="#b59afc" d="M2 39l58-28 58 28-58 28z"/><path stroke="#f7b645" stroke-width="5" d="M106 43v42"/>',
+ saas:'<path fill="#6d60cf" d="M12 96V17h55v79"/><path fill="#a99afa" d="M62 96V42h43v54"/><path stroke="white" stroke-width="9" stroke-dasharray="11 8" d="M25 34h32M25 54h32M25 74h32M73 58h28M73 76h28"/>',
+ pay:'<rect x="5" y="22" width="110" height="68" rx="12" fill="#007960"/><path stroke="#9dffcf" stroke-width="9" d="M6 42h108"/><circle cx="88" cy="73" r="24" fill="#ffcb6e"/><text x="88" y="83" font-size="30" text-anchor="middle" fill="#553322">₹</text>',
+ app:'<rect x="29" y="3" width="62" height="104" rx="13" fill="#153a41"/><rect x="34" y="10" width="52" height="89" rx="9" fill="#adf4dd"/><path stroke="#007963" stroke-width="6" d="M43 29h34M43 45h21M43 81h34"/><circle cx="68" cy="62" r="10" fill="#ff9059"/>',
+ web:'<g transform="translate(0 23) scale(.86)" fill="#173524">'+concepts[4][3]+'</g>',
+ code:'<g fill="#008462"><rect x="8" y="9" width="70" height="41" rx="9"/><rect x="42" y="62" width="70" height="41" rx="9"/></g><path stroke="#fff" stroke-width="5" d="M20 30h45M55 83h42"/>'
+}
+
 export function ticket($,dialog){
  const art=$('.storyArt'),form=$('#enquiry')
  art.innerHTML=story()
  const parts=Object.fromEntries([...art.querySelectorAll('[id]')].map(node=>[node.id,node]))
  const many=selector=>Array.from(art.querySelectorAll(selector))
  const brands=many('.storyBrand'),flies=many('.storyFly'),crowd=many('.crowd'),links=many('.storyLink'),hearts=many('.storyLove')
- const chapters=[...dialog.querySelectorAll('.chapters button')]
  const show=(el,alpha)=>{
   const next=String(clamp(alpha))
   if(el.getAttribute('opacity')!==next)el.setAttribute('opacity',next)
@@ -249,7 +279,6 @@ export function ticket($,dialog){
    ['Now they see',short(name==='Your business'?'your business':name,19)+'.','Customers can '+selection[4]+' even after closing time. You can follow up in one place.']
   ][step]
   write($('.pitch div'),copy[0]);write($('.pitch em'),copy[1]);write($('.storyCopy'),copy[2])
-  chapters.forEach((button,i)=>button.setAttribute('aria-current',String(i===Math.min(step,3))))
  }
  function render(){
   const p=parts
@@ -340,23 +369,51 @@ export function ticket($,dialog){
   render()
   if(!paused&&dialog.open)frame=requestAnimationFrame(tick)
  }
- chapters.forEach((button,i)=>button.onclick=()=>seek(paused?stills[i]:stops[i]+.04,paused))
+ const panel=$('.solutions'),service=$('#service'),note=$('#note'),hint=note.placeholder
+ let timer,area,index=0
+ const cycle=Object.keys(examples)
+ function paint(){
+  const key=area==='all'?cycle[index]:area
+  const [label,title,accent,item,before,event,after,outcome,caption]=examples[key]
+  write($('.pitch div'),title);write($('.pitch em'),accent);write($('.storyCopy'),caption)
+  panel.innerHTML=`<div class="sampleCard"><div class="sampleHead"><b></b><span>${label}</span></div>
+   <div class="sampleItem"><svg viewBox="0 0 120 110">${illustrations[key]||illustrations.crm}</svg><strong>${item}</strong></div>
+   <div class="sampleChange"><span>${before}</span><small>${event}<br>⟶</small><strong>${after}</strong></div>
+   <div class="sampleResult">✓ &nbsp; ${outcome}</div></div>`
+  panel.querySelector('b').textContent=short(name,19)
+ }
+ function switchStory(){
+  clearInterval(timer);cancelAnimationFrame(frame)
+  area=areaFor(service.selectedOptions[0])
+  note.placeholder=examples[area]?.[9]||hint
+  art.hidden=area!=='web'
+  panel.hidden=!art.hidden
+  if(area==='web'){seek(reduced.matches?stills[0]:0,reduced.matches);return}
+  index=0;paint()
+  if(!reduced.matches)timer=setInterval(()=>{
+   if(document.hidden||!dialog.open)return
+   index=(index+1)%cycle.length
+   paint()
+  },area==='all'?3800:6500)
+ }
  form.addEventListener('input',e=>{
-  if(['company','service','business'].includes(e.target.name)){
-   personalise(form.elements.namedItem('company').value);render()
-  }
+  if(!['company','service','business'].includes(e.target.name))return
+  personalise(form.elements.namedItem('company').value)
+  if(e.target===service)switchStory()
+  else if(area==='web')render()
+  else panel.querySelector('b').textContent=short(name,19)
  })
  dialog.addEventListener('delivered',e=>{
-  personalise(e.detail)
-  seek(reduced.matches?last:9.1,reduced.matches)
+  name=e.detail||'Your business'
+  if(area==='web')seek(reduced.matches?last:9.1,reduced.matches)
  })
  document.addEventListener('visibilitychange',()=>{previous=performance.now()})
- dialog.addEventListener('close',()=>cancelAnimationFrame(frame))
- reduced.addEventListener('change',()=>{if(dialog.open)seek(reduced.matches?stills[0]:0,reduced.matches)})
+ dialog.addEventListener('close',()=>{cancelAnimationFrame(frame);clearInterval(timer)})
+ reduced.addEventListener('change',()=>{if(dialog.open)switchStory()})
  return ()=>{
   personalise(form.elements.namedItem('company').value)
   dialog.showModal();dialog.scrollTop=0
-  seek(reduced.matches?stills[0]:0,reduced.matches)
+  switchStory()
   if(!reduced.matches)dialog.animate([{opacity:0,transform:'translateY(14px) scale(.965)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'})
  }
 }

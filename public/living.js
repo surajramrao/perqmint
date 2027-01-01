@@ -20,18 +20,7 @@ function burst(X, Y, n) {
     ).onfinish = () => e.remove()
   }
 }
-const L = [
-  ['M10 42V138M10 56C25 36 58 40 58 70S25 104 10 86', 0],
-  ['M12 70H56C56 32 8 32 10 70C10 103 42 108 56 90', 76],
-  ['M12 100V42M12 62C18 44 32 38 46 44', 152],
-  ['M56 42V138M56 56C41 36 8 40 8 70S41 104 56 86', 206],
-  ['M8 100V42M8 58C18 36 42 36 42 60V100M42 58C52 36 76 36 76 60V100', 284],
-  ['M12 42V100M12 17V19', 378],
-  ['M10 100V42M10 60C22 36 54 36 54 62V100', 412],
-  ['M18 18V82C18 98 30 104 44 96M4 44H40', 486],
-]
-const C1 = ['#ff5a5f', '#ff9f1c', '#8b5cf6', '#2f7bff', '#ff4fa3', '#f4b400', '#00a8c6', '#e8590c'],
-  C2 = [...C1.slice(3), ...C1.slice(0, 3)]
+const introScale = 0.8
 function dance(els, n) {
   els.forEach((e, i) =>
     e.animate(
@@ -42,7 +31,7 @@ function dance(els, n) {
         { transform: 'translateY(-14px) rotate(12deg)' },
         { transform: 'none' },
       ],
-      { duration: 800, delay: i * 90, iterations: n, easing: 'ease-in-out' },
+      { duration: 800 * introScale, delay: i * 90 * introScale, iterations: n, easing: 'ease-in-out' },
     ),
   )
 }
@@ -59,7 +48,7 @@ const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const mix = (a, b, t) => a + (b - a) * t
 // The folded P is shared with the favicon. Keep the sprout for the brush scene.
 const mark = '<img class="pq-mark" src="/mark.svg" alt="" width="312" height="368">'
-// Closed outlines for the compact wordmark. The intro still draws single strokes.
+// Share the letter shapes and theme colours across all wordmarks.
 const glyphs = [
   ['M0 115V20H39C85 20 85 85 39 85H21V103ZM21 39V67H38C56 67 56 39 38 39Z',0],
   ['M67 77H21Q26 96 50 83L63 94C45 116 0 108 0 73C0 28 71 24 67 77ZM21 64H47C44 50 24 50 21 64Z',79],
@@ -74,12 +63,6 @@ const outlines = glyphs.map(([d,x],i) =>
   `<g transform="translate(${x})"><g><path class="letter ${i<4?'perq':'mint'}" d="${d}"/></g></g>`
 ).join('')
 const word = '<svg aria-hidden="true" class="pq-word signature" viewBox="-10 -6 560 150">'+outlines+'</svg>'
-const introWord =
-  '<svg class="pq-word" viewBox="-10 0 560 160">' +
-  L.map(
-    ([d, x]) => '<g transform="translate(' + x + ')"><g><path d="' + d + '" pathLength="1"/></g></g>',
-  ).join('') +
-  '</svg>'
 brand.setAttribute('aria-label', 'Perqmint home')
 brand.classList.add('pq-brand')
 brand.innerHTML = mark + word
@@ -155,30 +138,24 @@ function begin() {
   const panel = document.createElement('div')
   panel.className = 'pq-intro'
   panel.setAttribute('aria-label', 'Perqmint')
-  panel.innerHTML = introWord
+  panel.innerHTML = word
   document.documentElement.classList.add('pq-opening')
   document.body.append(panel)
   const logo = panel.querySelector('svg')
   const paths = [...logo.querySelectorAll('path')]
-  paths.forEach((p, i) => {
-    p.style.stroke = C1[i]
-    p.style.strokeDasharray = '1 3'
-    p.style.strokeDashoffset = 1
-    p.style.opacity = 0
-  })
-  logo.insertAdjacentHTML(
-    'afterbegin',
-    '<filter id="pq-brush" x="-15%" y="-30%" width="130%" height="160%"><feTurbulence baseFrequency=".03 .25" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8"/></filter>',
-  )
-  logo.style.filter = 'url(#pq-brush)'
-  intro = { panel, logo, paths }
+  // Reveal the filled lettering behind the brush in the SVG's own coordinates.
+  logo.insertAdjacentHTML('afterbegin',
+    '<defs><clipPath id="pq-reveal"><rect x="-10" y="-6" width="0" height="150"/></clipPath></defs>')
+  const reveal = logo.querySelector('rect')
+  logo.style.clipPath = 'url(#pq-reveal)'
+  intro = { panel, logo, paths, reveal }
   startTime = 0
   request()
 }
 function paintIntro(now) {
   if (!startTime) startTime = now
-  const t = (now - startTime) / 1000
-  const { panel, logo, paths } = intro
+  const t = (now - startTime) / (1000 * introScale)
+  const { panel, logo, paths, reveal } = intro
   const W = innerWidth,
     H = innerHeight,
     size = Math.min(140, W * 0.31, H * 0.23)
@@ -198,41 +175,33 @@ function paintIntro(now) {
     const u = (t - 0.69) / 0.83,
       a = ease(u)
     show(
-      mix(cx, rect.left + rect.width * 0.036, a) + Math.sin(u * Math.PI) * rect.width * 0.31,
-      mix(y, rect.top + rect.height * 0.26, a) - Math.sin(u * Math.PI) * size * 0.87,
+      mix(cx, rect.left + rect.width * (10 / 560), a) + Math.sin(u * Math.PI) * rect.width * 0.31,
+      mix(y, rect.top + rect.height * 0.5, a) - Math.sin(u * Math.PI) * size * 0.87,
       mix(38, brush, a) + size * 0.55 * Math.sin(u * Math.PI),
       Math.sin(u * 6) * 22 + u * 22,
     )
     return
   }
-  const n = (t - 1.52) / 0.275
-  paths.forEach((p, j) => {
-    const q = clamp(n - j)
-    p.style.strokeDashoffset = 1 - q
-    p.style.opacity = q > 0 ? 1 : 0
-  })
-  if (n < paths.length) {
-    const p = paths[Math.floor(n)]
-    const tip = p.getPointAtLength((n % 1) * p.getTotalLength()).matrixTransform(p.getScreenCTM())
+  if (t < 3.72) {
+    const progress = (t - 1.52) / 2.2
+    const x = 533 * progress
+    reveal.setAttribute('width', x + 10)
+    const tip = new DOMPoint(x, 69 - 36 * Math.sin(progress * Math.PI * 16))
+      .matrixTransform(logo.getScreenCTM())
     show(tip.x, tip.y, brush, 22)
     intro.tip = tip
     return
   }
   if (!intro.danced) {
     intro.danced = true
-    logo.style.filter = ''
+    logo.style.clipPath = ''
     dance(
       paths.map((p) => p.parentNode),
       1,
     )
-    paths.forEach((p, i) => (p.style.stroke = C2[i]))
   }
   if (t > 4.09 && !intro.mint) {
     intro.mint = true
-    paths.forEach((p, i) => {
-      p.style.transitionDelay = i * 34 + 'ms'
-      p.style.stroke = '#17b58a'
-    })
     burst(cx, H * 0.41, 24)
   }
   if (t > 4.68) delete area.dataset.painting

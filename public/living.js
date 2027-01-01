@@ -20,22 +20,6 @@ function burst(X, Y, n) {
     ).onfinish = () => e.remove()
   }
 }
-const introScale = 0.8
-function dance(els, n) {
-  els.forEach((e, i) =>
-    e.animate(
-      [
-        { transform: 'none' },
-        { transform: 'translateY(-28px) rotate(-14deg) scale(.9,1.15)' },
-        { transform: 'translateY(0) scale(1.18,.8)' },
-        { transform: 'translateY(-14px) rotate(12deg)' },
-        { transform: 'none' },
-      ],
-      { duration: 800 * introScale, delay: i * 90 * introScale, iterations: n, easing: 'ease-in-out' },
-    ),
-  )
-}
-
 const $ = (selector) => document.querySelector(selector)
 const area = $('.art'),
   canvas = $('.art canvas'),
@@ -46,7 +30,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const mix = (a, b, t) => a + (b - a) * t
-// The folded P is shared with the favicon. Keep the sprout for the brush scene.
+// The folded P is shared with the favicon. The sprout belongs to the interactive hero.
 const mark = '<img class="pq-mark" src="/mark.svg" alt="" width="312" height="368">'
 // Share the letter shapes and theme colours across all wordmarks.
 const glyphs = [
@@ -132,7 +116,7 @@ function begin() {
   grip = call = null
   dock.classList.remove('ready')
   dock.inert = true
-  leaf.style.display = ''
+  leaf.style.display = 'none'
   attach()
   area.dataset.painting = ''
   const panel = document.createElement('div')
@@ -142,92 +126,54 @@ function begin() {
   document.documentElement.classList.add('pq-opening')
   document.body.append(panel)
   const logo = panel.querySelector('svg')
-  const paths = [...logo.querySelectorAll('path')]
-  // Reveal the filled lettering behind the brush in the SVG's own coordinates.
-  logo.insertAdjacentHTML('afterbegin',
-    '<defs><clipPath id="pq-reveal"><rect x="-10" y="-6" width="0" height="150"/></clipPath></defs>')
-  const reveal = logo.querySelector('rect')
-  logo.style.clipPath = 'url(#pq-reveal)'
-  intro = { panel, logo, paths, reveal }
+  // Reveal the actual vector outlines through staggered groups of square cells.
+  // One mask per intro, with no canvas, bitmap or extra network request.
+  const bands = Array(24).fill('')
+  for (let row = 0; row < 14; row++) {
+    for (let col = 0; col < 54; col++) {
+      const jitter = (col * 17 + row * 31 + row * col * 7) % 11
+      const band = Math.floor(col / 4) + jitter
+      bands[band] += `M${col*10} ${row*10}h10.5v10.5h-10.5Z`
+    }
+  }
+  logo.innerHTML = `<defs><mask id="pq-grid" maskUnits="userSpaceOnUse" x="-10" y="-6" width="560" height="150">
+    ${bands.map(d => `<path fill="white" stroke="none" opacity="0" d="${d}"/>`).join('')}
+    </mask></defs>
+    <g class="assembly" mask="url(#pq-grid)">${outlines}</g>
+    <g class="pixels" fill="#00ce92" stroke="none">
+    ${Array.from({length:36},(_,i)=>`<rect width="${4+i%6}" height="${4+i%6}" rx="1" opacity="0"/>`).join('')}
+    </g>`
+  intro = { panel, logo, cells: logo.querySelectorAll('mask path'),
+    pixels: logo.querySelectorAll('.pixels rect'), assembly: logo.querySelector('.assembly') }
   startTime = 0
   request()
 }
 function paintIntro(now) {
   if (!startTime) startTime = now
-  const t = (now - startTime) / (1000 * introScale)
-  const { panel, logo, paths, reveal } = intro
-  const W = innerWidth,
-    H = innerHeight,
-    size = Math.min(140, W * 0.31, H * 0.23)
-  const y = H * 0.47,
-    cx = W / 2,
-    brush = Math.min(82, W * 0.16)
-  if (t < 0.69) {
-    show(cx, mix(-10, y, (t / 0.69) ** 2), 38, 18 * Math.sin(t * 6))
-    return
+  const t = (now - startTime) / 1000
+  const { panel, logo, cells, pixels, assembly } = intro
+  if (!intro.built) {
+    cells.forEach((cell,i) => cell.setAttribute('opacity', ease((t - i*.061)/.24)))
+    pixels.forEach((pixel,i) => {
+      const x = 12 + (i * 89) % 510
+      const p = clamp((t - x/520 - (i%4)*.055)/.56)
+      const y = 44 + (i*23)%52
+      pixel.setAttribute('transform', `translate(${x+46*(1-p)} ${y+(i%2?1:-1)*(90+i%60)*(1-ease(p))})`)
+      pixel.setAttribute('opacity', Math.sin(Math.PI*p))
+    })
+    if (t >= 1.75) {
+      assembly.removeAttribute('mask')
+      intro.built = true
+    }
   }
-  if (!intro.sprouted) {
-    intro.sprouted = true
-    burst(cx, y, 20)
-  }
-  const rect = logo.getBoundingClientRect()
-  if (t < 1.52) {
-    const u = (t - 0.69) / 0.83,
-      a = ease(u)
-    show(
-      mix(cx, rect.left + rect.width * (10 / 560), a) + Math.sin(u * Math.PI) * rect.width * 0.31,
-      mix(y, rect.top + rect.height * 0.5, a) - Math.sin(u * Math.PI) * size * 0.87,
-      mix(38, brush, a) + size * 0.55 * Math.sin(u * Math.PI),
-      Math.sin(u * 6) * 22 + u * 22,
-    )
-    return
-  }
-  if (t < 3.72) {
-    const progress = (t - 1.52) / 2.2
-    const x = 533 * progress
-    reveal.setAttribute('width', x + 10)
-    const tip = new DOMPoint(x, 69 - 36 * Math.sin(progress * Math.PI * 16))
-      .matrixTransform(logo.getScreenCTM())
-    show(tip.x, tip.y, brush, 22)
-    intro.tip = tip
-    return
-  }
-  if (!intro.danced) {
-    intro.danced = true
-    logo.style.clipPath = ''
-    dance(
-      paths.map((p) => p.parentNode),
-      1,
-    )
-  }
-  if (t > 4.09 && !intro.mint) {
-    intro.mint = true
-    burst(cx, H * 0.41, 24)
-  }
-  if (t > 4.68) delete area.dataset.painting
-  if (!intro.origin) intro.origin = rect
-  const src = intro.origin,
-    end = brand.querySelector('.pq-word').getBoundingClientRect()
-  const u = ease((t - 4.83) / 0.84)
-  logo.style.transform =
-    'translate(' +
-    (end.x - src.x) * u +
-    'px,' +
-    (end.y - src.y) * u +
-    'px) scale(' +
-    mix(1, end.width / src.width, u) +
-    ')'
-  panel.style.opacity = 1 - ease((t - 4.95) / 0.73)
-  const v = ease((t - 3.72) / 0.64),
-    w = ease((t - 4.72) / 1.04)
-  const to = perch()
-  show(
-    mix(mix(intro.tip?.x ?? cx, cx, v), to.x, w) + Math.sin(w * Math.PI) * W * 0.1,
-    mix(mix(intro.tip?.y ?? y, src.top - 6, v), to.y, w) - Math.sin(w * Math.PI) * H * 0.09,
-    mix(mix(brush, size, v), to.size, w),
-    22 * (1 - v) + 360 * ease((t - 4.04) / 0.74) + to.angle * w,
-  )
-  if (t >= 5.76) endIntro()
+  if (t < 2.24) return
+  delete area.dataset.painting
+  if (!intro.origin) intro.origin = logo.getBoundingClientRect()
+  const src = intro.origin, end = brand.querySelector('.pq-word').getBoundingClientRect()
+  const u = ease((t - 2.24) / .76)
+  logo.style.transform = `translate(${(end.x-src.x)*u}px,${(end.y-src.y)*u}px) scale(${mix(1,end.width/src.width,u)})`
+  panel.style.opacity = 1 - ease((t - 2.44) / .56)
+  if (t >= 3) endIntro()
 }
 
 function landing() {
@@ -384,7 +330,7 @@ document.addEventListener('visibilitychange', () => {
 })
 // Animate in the wordmark's own 560-unit coordinate system. Both logo
 // positions share one clock, so the scene continues as the page scrolls.
-function makeCast(root, id) {
+function makeCast(root) {
   const svg = root.querySelector('.pq-word')
   const letters = [...svg.children]
   const paths = letters.map((el) => el.querySelector('path'))
@@ -396,25 +342,25 @@ function makeCast(root, id) {
     </g>`,
     )
     .join('')
-  const strokes = outlines
+  // Split the star from the stem only in the animated copies of the wordmark.
+  const [stem, starPath] = glyphs[5][0].split('ZM')
+  paths[5].setAttribute('d', stem + 'Z')
+  paths[5].insertAdjacentHTML('afterend', `<path class="letter mint star" d="M${starPath}"/>`)
   svg.insertAdjacentHTML(
     'beforeend',
     `
-    <defs><clipPath id="${id}"><rect x="-10" y="-35" width="0" height="200"/></clipPath></defs>
-    <g class="fresh" clip-path="url(#${id})" stroke="currentColor">${strokes}</g>
     <g class="kick" stroke-width="16">
       <path class="leg"/><path class="shoe" stroke-width="24"/>
     </g>
     <g class="impact" stroke="#ffaf1d" stroke-width="9"><path d="M0 -16L-7 -34 M12 -10L25 -22 M15 4L35 9"/></g>
     <g class="eyes" stroke="none">${eyes}</g>
-    <g class="bud" stroke="none">
-      <path class="stem" d="M0 -14V51" stroke="#13b589" stroke-width="17"/>
-      <path class="blade" fill="#098768"/><path class="blade" fill="#2bd3a3" transform="scale(-1 1)"/>
-      <path class="band" d="M-21 0H21" stroke="#f7cd68" stroke-width="15"/>
-      <path class="bristles" d="M-24 -22V-45M-9 -31V-58M9 -27V-55M24 -21V-49" stroke="#9affd9" stroke-width="5"/>
-    </g>
-    <g class="complaint" fill="currentColor" stroke="none"><rect x="-6" y="-34" rx="6" width="12" height="26"/><circle r="6" cy="3"/></g>
-    <g class="specks" fill="#13b589" stroke="none"><circle r="8"/><circle r="6"/><circle r="5"/></g>`,
+    <g class="repair" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="trace" d="M233 39V16L260 -11H358L389 20" stroke="currentColor" stroke-width="6" pathLength="1" stroke-dasharray="1 1"/>
+      <path class="scan" stroke="#00cb98" stroke-width="9" d="M0 -9V46"/>
+      <g class="packets" fill="currentColor" stroke="none"><circle r="9"/><circle r="9"/><circle r="9"/></g>
+      <g class="bits" fill="#00d995" stroke="none">${Array.from({length:8},()=>'<rect x="-6" y="-6" width="12" height="12" rx="2"/>').join('')}</g>
+      <g class="ok" stroke="none"><circle r="32" fill="#00d995"/><path d="M-16 0L-5 11L17 -12" stroke="#052a22" stroke-width="10"/></g>
+    </g>`,
   )
   const part = (name) => svg.querySelector('.' + name)
   const kick = part('kick'),
@@ -423,13 +369,9 @@ function makeCast(root, id) {
     impact = part('impact')
   const face = part('eyes'),
     gaze = face.querySelectorAll('.gaze')
-  const bud = part('bud'),
-    blades = bud.querySelectorAll('.blade'),
-    band = part('band'),
-    bristles = part('bristles')
-  const complaint = part('complaint'),
-    specks = part('specks'),
-    clip = svg.querySelector('clipPath rect')
+  const star = part('star'), repair = part('repair'), trace = part('trace')
+  const scan = part('scan'), ok = part('ok')
+  const packets = [...part('packets').children], bits = [...part('bits').children]
   const move = (el, x, y, angle = 0, sx = 1, sy = sx) =>
     el.setAttribute('transform', `translate(${x} ${y}) rotate(${angle}) scale(${sx} ${sy})`)
   const pulse = (t, start, duration) => Math.sin(Math.PI * clamp((t - start) / duration))
@@ -445,8 +387,9 @@ function makeCast(root, id) {
     trackObserver.observe(dock)
     trackObserver.observe(document.documentElement)
     addEventListener('resize', measure)
-    dock.insertAdjacentHTML('beforeend','<span class="carriage" aria-hidden="true"><i></i><i></i><i></i><i></i></span>')
+    dock.insertAdjacentHTML('beforeend', '<span class="trail" aria-hidden="true" style="position:absolute;pointer-events:none;width:46px;height:2px;background:linear-gradient(90deg,transparent,#00d995);box-shadow:8px 6px 0 #00cb9455,14px -6px 0 #00cb9488;opacity:0"></span>')
   }
+  const trail = travelling && dock.querySelector('.trail')
   function render(seconds) {
     const still = reduced.matches
     const t = still ? 0 : seconds % 12
@@ -465,14 +408,15 @@ function makeCast(root, id) {
       const distance = progress * span
       const bounce = rolling * Math.sin(trip * Math.PI * 8)
       dock.style.transform = `translate3d(${-distance}px,${rolling * 4 + bounce * 1.8}px,0) rotate(${direction * bounce * .8}deg)`
-      dock.style.setProperty('--rolling', rolling)
-      dock.style.setProperty('--spin', (-distance / 5) + 'rad')
+      trail.style.left = fromRight ? '100%' : '-46px'
+      trail.style.transform = 'scaleX(' + direction + ')'
+      trail.style.opacity = Math.sin(Math.PI * trip)
     }
     // Send the reaction through the letters on the receiving side.
     const wind = bump(1.45, 0.71),
       snap = u(1.95, 0.19) - u(2.23, 0.38)
     const surprised = u(2.14, 0.18) - u(4.56, 0.23)
-    svg.classList.toggle('painting', !still && t >= 6.55 && t < 9.83)
+    const diagnose = u(6.95,.24) - u(8.59,.21)
     letters.forEach((g, i) => {
       const origin = i === 4 ? 48 : 28
       const hop = bump(0.08 + i * 0.115, 0.56) + bump(10.38 + (7 - i) * 0.109, 0.57)
@@ -482,7 +426,8 @@ function makeCast(root, id) {
       const shove = i === kicker ? wind : 0
       const bounce = i === receiver ? surprised : 0
       const train = rolling * Math.sin(trip * Math.PI * 8 - direction * i * .72)
-      const dx = direction * (recoil * 10 - shove * 9) + train * 4
+      const glitch = i === 5 ? bump(6.55,.51) * Math.sin(t*35) * 10 : 0
+      const dx = glitch + direction * (recoil * 10 - shove * 9) + train * 4
       const dy = hop * -31 - recoil * 24 - bounce * 5 + wobble * 10 + train * 13
       const tilt = hop * (i % 2 ? 10 : -10) + direction * (recoil * 12 - shove * 14) + wobble * 7 + train * 6
       g.setAttribute(
@@ -522,40 +467,37 @@ function makeCast(root, id) {
     )
     gaze.forEach((p) => move(p, gazeX, 2 - shock * 7))
 
-    // The same two leaves close into a paint brush. Its tip drives the mask.
-    const protest = bump(5.36, 1.48)
-    move(complaint, -24, -9, 14, protest)
-    const morph = u(6.55, 0.66) - u(10.04, 0.69)
-    const sweep = u(7.25, 2.52)
-    const away = u(6.54, 0.71) - u(9.77, 1.05)
-    const back = u(9.77, 1.05)
-    const brushX = -18 + 573 * sweep
-    const stroke = Math.sin(sweep * 9 * Math.PI)
-    const x = mix(-97, brushX, away)
-    const y = mix(86, 13 + stroke * 17, away) - bump(6.55, 0.7) * 50 - bump(9.77, 1.05) * 37
-    const angle = protest * Math.sin(t * 20) * 22 + 180 * morph + stroke * 12 + 10 * bump(10.73, 0.51)
-    const width = 59 - 25 * morph
-    const d = `M0 4 C${-42 + 7 * morph} 7 ${-width} ${-20 - 2 * morph} ${-width} -65 C${-17 + 17 * morph} ${-67 + 6 * morph} 4 -39 0 4Z`
-    blades.forEach((p) => p.setAttribute('d', d))
-    move(bud, x, y, angle, 1 + 0.11 * protest - 0.14 * back * (1 - back), 1 + 0.08 * bump(0.05, 1))
-    bud.style.opacity = away
-    band.style.opacity = bristles.style.opacity = morph
-    clip.setAttribute('width', t >= 7.25 && t < 9.83 ? Math.max(0, brushX + 10) : 0)
-    specks.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0
-    if (sweep > 0 && sweep < 1) {
-      Array.from(specks.children).forEach((p, i) => {
-        const f = (sweep * 10 + i / 3) % 1
-        move(p, brushX - 19 - f * 51, 86 + Math.sin(i * 2 + f * 5) * 44, 0, 1 - f)
-      })
-    }
+    // A fault breaks the star into pixels. Q scans it and sends a repair.
+    const scatter = u(6.55,.45) - u(8.45,.64)
+    const fixed = u(9.03,.19) - u(9.91,.26)
+    star.style.opacity = (1 - u(6.55,.16) + u(8.95,.16)) * (1-fixed)
+    repair.style.opacity = t >= 6.55 && t < 10.2 ? 1 : 0
+    if (t < 6.55 || t >= 10.2) return
+    move(face,233,-2,0,diagnose,.88*diagnose)
+    gaze.forEach(p => move(p,9,-3))
+    const progress = u(7.1,.66)
+    move(scan, 233+178*progress, 0, 0, bump(7.1,.66))
+    trace.setAttribute('stroke-dashoffset',1-progress)
+    trace.style.opacity = .48 * (1-u(8.62,.36))
+    packets.forEach((packet,i) => {
+      const p = clamp((t-7.58-i*.24)/.76)
+      const point = trace.getPointAtLength(p*trace.getTotalLength())
+      move(packet,point.x,point.y,0,Math.sin(Math.PI*p))
+    })
+    bits.forEach((bit,i) => {
+      const a = i*Math.PI/4 + scatter*.75
+      const r = (i%2 ? 43 : 55)*scatter
+      move(bit,389+r*Math.cos(a),20+r*.68*Math.sin(a),90*scatter,Math.min(1,scatter*4))
+    })
+    move(ok,389,12,0,fixed)
   }
   render(0)
   return render
 }
 
 const players = new Map([
-  [brand, makeCast(brand, 'header-mint')],
-  [dock, makeCast(dock, 'dock-mint')],
+  [brand, makeCast(brand)],
+  [dock, makeCast(dock)],
 ])
 let tickId,
   prevTime,
@@ -595,4 +537,5 @@ const pending = document.documentElement.classList.contains('pq-pending')
 document.documentElement.classList.remove('pq-pending')
 if (pending && (!location.hash || location.hash === '#top') && !scrollY && !reduced.matches) begin()
 else endIntro()
+
 

@@ -34,7 +34,7 @@ assert.equal((await collect({type:'pageview',page:'guide'})).status,204);
 assert.equal((await collect({type:'enquiry_open'})).status,204);
 assert.equal((await collect({type:'enquiry_submit'})).status,204);
 assert.equal((await collect({id:'6fb450df-7b40-40b2-86c9-91c0ec678399',source:'Google'})).status,204);
-const row=sqlite.prepare('SELECT visitor FROM analytics_visitor_days LIMIT 1').get();assert.notEqual(row.visitor,id);assert.equal(row.visitor.length,64);
+const row=sqlite.prepare('SELECT visitor FROM analytics_visitor_days WHERE source=\'Instagram\' LIMIT 1').get();assert.notEqual(row.visitor,id);assert.equal(row.visitor.length,64);
 const yesterday=previousDay(istDay(),1);
 sqlite.prepare("INSERT INTO analytics_visitor_days(day,visitor,source,device,country,first_at,last_at,pageviews) VALUES(?,?,?,?,?,?,?,?)").run(yesterday,row.visitor,'Instagram','Mobile','IN',Date.now()-86400000,Date.now()-86400000,1);
 const d=await report(db,'today');assert.equal(d.unique,2);assert.equal(d.views,3);assert.equal(d.submits,1);assert.equal(d.opens,1);assert.equal(d.active,2);assert.equal(d.pages[0].count,2);assert.equal(d.pages[1].count,1);assert.equal(d.returning,1);assert.equal(d.daily.length,1);
@@ -64,3 +64,27 @@ storage.removeItem('perqmint-analytics-optout');
 context.location=new URL(SITE+'/analytics-privacy#exclude');
 runInNewContext(script('analytics-privacy'),context);track();assert.equal(events.length,2);
 console.log('Owner browser exclusion and guide attribution passed.');
+
+assert.equal(d.instagram,1);assert.equal(w.instagram,1);
+const igQuery='?format=instagram&range=week';
+const igHeaders={Authorization:auth,'X-Insights':'load'};
+assert.equal((await admin({},igQuery)).status,401);
+assert.equal((await admin({Authorization:auth},igQuery)).status,403);
+assert.equal((await admin(igHeaders,igQuery)).status,503);
+const realFetch=globalThis.fetch;
+try{
+ const connected={...env,INSTAGRAM_ACCESS_TOKEN:'test-token'};
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(url.hostname,'graph.instagram.com');
+  assert.equal(options.headers.Authorization,'Bearer test-token');
+  const name=url.searchParams.get('metric');
+  if(!name)return Response.json({user_id:'234',username:'perqmint',followers_count:42});
+  if(name==='reach')return Response.json({data:[]});
+  return Response.json({data:[{name,total_value:{value:name==='views'?0:3}}]});
+ };
+ const ig=await admin(igHeaders,igQuery,connected);
+ assert.deepEqual(await ig.json(),{values:[3,null,0,3],followers:42});
+ globalThis.fetch=async()=>Response.json({username:'other',user_id:'34'});
+ assert.equal((await admin(igHeaders,igQuery,connected)).status,403);
+}finally{globalThis.fetch=realFetch}
+console.log('Instagram isolation and simulated API reports passed.');

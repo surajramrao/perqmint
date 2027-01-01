@@ -11,3 +11,5 @@ header,nav,.section-head{flex-wrap:wrap}
 .day{min-width:33px}
 .day[data-sparse=true] small,.day[data-sparse=true] strong{visibility:visible}
 @media(max-width:600px){.day{min-width:30px}.day small{font-size:10px}.metrics span,.metrics small{overflow-wrap:anywhere}nav button{white-space:nowrap}}
+
+.ig p{line-height:1.6}.ig .metrics[hidden]{display:none}.ig .metrics{margin-top:15px}.ig summary{cursor:pointer;color:var(--accent);font-size:14px}.ig details{margin-top:14px}.ig code{display:block;overflow-wrap:anywhere;margin-top:8px}.ig #ig-site{font-size:22px;color:var(--accent)}.ig #ig-status{margin-top:14px;color:var(--text)}

@@ -18,7 +18,28 @@
   if(!total){box.append(element('p','','No tracked activity yet.'));return;}
   for(const item of items){const label=element('div','line');label.append(element('span','',item.label),element('strong','',format(item.count)));const track=element('div','track'),fill=element('div','fill');fill.style.width=(Number(item.count)/total*100)+'%';track.append(fill);box.append(label,track);}
  }
+ const instagram=byId('ig-data'),loadButton=byId('ig-load'),igStatus=byId('ig-status');
+ let igSeq=0;
+ loadButton.addEventListener('click',async()=>{
+  const seq=++igSeq;
+  loadButton.disabled=true;instagram.hidden=true;igStatus.textContent='Checking Instagram…';
+  try{
+   const res=await fetch('/admin?format=instagram&range='+selected,{headers:{'X-Insights':'load'},cache:'no-store'});
+   const data=await res.json();
+   if(seq!==igSeq)return;
+   if(!res.ok){igStatus.textContent=data.error||'Unable to load Instagram.';return;}
+   instagram.replaceChildren();
+   const values=[...data.values,data.followers];
+   ['Profile visits','Accounts reached','Content views','Interactions','Followers now'].forEach((label,i)=>{
+    const cell=element('article');cell.append(element('span','',label),element('strong','',values[i]==null?'—':format(values[i])));instagram.append(cell);
+   });
+   instagram.hidden=false;
+   igStatus.textContent='Instagram figures may be delayed. A dash means unavailable. Followers are the current total.';
+  }catch{if(seq===igSeq)igStatus.textContent='Could not load Insights. Try again.';}
+  finally{if(seq===igSeq)loadButton.disabled=false;}
+ });
  function render(d){
+  byId('ig-site').textContent=format(d.instagram);
   for(const key of ['unique','views','returning','submits','opens','active'])byId(key).textContent=format(d[key]);
   const period=d.start===d.end?d.start:d.start+' to '+d.end;
   const time=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
@@ -30,6 +51,7 @@
   current=d;byId('export').disabled=false;
  }
  async function load(){
+  ++igSeq;loadButton.disabled=false;instagram.hidden=true;byId('ig-site').textContent='—';igStatus.textContent='Instagram data loads on request.';
   const seq=++requestSeq;current=null;byId('export').disabled=true;byId('status').textContent='Loading live data…';
   for(const key of ['unique','views','returning','submits','opens','active'])byId(key).textContent='—';
   for(const id of ['daily','sources','devices','countries','pages'])byId(id).replaceChildren();

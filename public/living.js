@@ -454,9 +454,12 @@ function makeCast(root, id) {
     const u = (a, d) => ramp(t, a, d)
     const bump = (a, d) => pulse(t, a, d)
     // The dock sets off after the kick. The letters follow like coupled cars.
-    const direction = round % 2 ? 1 : -1
-    const trip = u(2.92, 3.14)
-    const rolling = travelling ? u(2.62,.46) - u(5.91,.45) : 0
+    const direction = !travelling || round % 2 ? 1 : -1
+    const fromRight = direction < 0
+    const kicker = fromRight ? 4 : 3
+    const receiver = fromRight ? 3 : 4
+    const trip = u(3.64, 2.42)
+    const rolling = travelling ? u(3.48,.32) - u(5.91,.45) : 0
     if (travelling) {
       const progress = direction === 1 ? 1-trip : trip
       const distance = progress * span
@@ -465,7 +468,7 @@ function makeCast(root, id) {
       dock.style.setProperty('--rolling', rolling)
       dock.style.setProperty('--spin', (-distance / 5) + 'rad')
     }
-    // q winds up, then flicks the bottom of m. The rest recoil in sequence.
+    // Send the reaction through the letters on the receiving side.
     const wind = bump(1.45, 0.71),
       snap = u(1.95, 0.19) - u(2.23, 0.38)
     const surprised = u(2.14, 0.18) - u(4.56, 0.23)
@@ -473,14 +476,15 @@ function makeCast(root, id) {
     letters.forEach((g, i) => {
       const origin = i === 4 ? 48 : 28
       const hop = bump(0.08 + i * 0.115, 0.56) + bump(10.38 + (7 - i) * 0.109, 0.57)
-      const recoil = i >= 4 ? bump(2.1 + (i - 4) * 0.112, 0.52) : 0
+      const offset = direction * (i - receiver)
+      const recoil = offset >= 0 ? bump(2.1 + offset * 0.112, 0.52) : 0
       const wobble = bump(4.97 + i * 0.09, 1.65) * Math.sin(t * 10 + i)
-      const shove = i === 3 ? wind : 0
-      const bounce = i === 4 ? surprised : 0
+      const shove = i === kicker ? wind : 0
+      const bounce = i === receiver ? surprised : 0
       const train = rolling * Math.sin(trip * Math.PI * 8 - direction * i * .72)
-      const dx = -shove * 9 + recoil * 10 + train * 4
+      const dx = direction * (recoil * 10 - shove * 9) + train * 4
       const dy = hop * -31 - recoil * 24 - bounce * 5 + wobble * 10 + train * 13
-      const tilt = hop * (i % 2 ? 10 : -10) + recoil * 12 - shove * 14 + wobble * 7 + train * 6
+      const tilt = hop * (i % 2 ? 10 : -10) + direction * (recoil * 12 - shove * 14) + wobble * 7 + train * 6
       g.setAttribute(
         'transform',
         `translate(${glyphs[i][1] + origin + dx} ${100 + dy}) rotate(${tilt}) scale(${1 - 0.07 * hop} ${1 + 0.13 * hop + 0.14 * bounce}) translate(${-origin} -100)`,
@@ -488,28 +492,35 @@ function makeCast(root, id) {
     })
     const foot = u(1.49, 0.24) - u(2.48, 0.22)
     kick.style.opacity = foot
-    if (foot > 0) {
-      // Shorten the descender so the animated leg grows from q itself.
+    // Mirror the leg around the gap. Only q has a descender to retract.
+    if (!fromRight && foot > 0) {
       paths[3].setAttribute('d', glyphs[3][0].replace('V138L47 126', 'V' + (138 - 37 * foot) + 'L47 ' + (126 - 27 * foot)))
+    } else paths[3].setAttribute('d', glyphs[3][0])
+    if (foot > 0) {
+      kick.style.stroke = fromRight ? (document.documentElement.classList.contains('night') ? '#00d995' : '#006749') : ''
+      kick.setAttribute('transform', fromRight ? 'translate(542 0) scale(-1 1)' : '')
       const x = 264 - 35 * wind + 25 * snap,
         y = 137 - 12 * wind - 36 * snap
       leg.setAttribute('d', `M${262 - wind * 9} 100 Q${257 + 15 * snap} ${125 + 12 * wind} ${x} ${y}`)
       shoe.setAttribute('d', `M${x} ${y}l${14 * foot} ${-6 * snap}`)
-    } else paths[3].setAttribute('d', glyphs[3][0])
+    }
     const flash = bump(2.1, 0.34)
-    move(impact, 291, 99, 12, flash)
-    const blink = bump(2.83, 0.14) + bump(3.94, 0.16) + bump(4.44, 0.12)
-    const gazeX = -9 * u(2.39, 0.13) + 18 * u(3.03, 0.15) - 18 * u(3.69, 0.13) + 9 * u(4.18, 0.16)
+    move(impact, 271 + direction * 20, 99, direction * 12, direction * flash, flash)
+    // Look back at the kicker, glance away, double-take, then lead the trip.
+    const blink = bump(2.68, 0.13) + bump(3.29, 0.13) + bump(4.44, 0.12)
+    const gazeX = direction * (-9 * u(2.33, 0.12) + 18 * u(2.74, 0.14)
+      - 18 * u(3.06, 0.12) + 18 * u(3.37, 0.14))
     const shock = bump(2.12, 0.52)
+    const ride = rolling * Math.sin(trip * Math.PI * 8 - direction * receiver * .72)
     move(
       face,
-      326 + shock * 9,
-      -1 - 24 * shock,
-      shock * 9,
+      (fromRight ? 233 : 322) + direction * shock * 9 + ride * 4,
+      -1 - 24 * shock + ride * 13,
+      direction * shock * 9 + ride * 6,
       surprised * 1.05,
       surprised * (1 - 0.94 * blink),
     )
-    gaze.forEach((p) => move(p, mix(gazeX, direction * 9, rolling), 2 - shock * 7))
+    gaze.forEach((p) => move(p, gazeX, 2 - shock * 7))
 
     // The same two leaves close into a paint brush. Its tip drives the mask.
     const protest = bump(5.36, 1.48)

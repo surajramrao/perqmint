@@ -478,7 +478,6 @@ function makeCast(root, id) {
     addEventListener('resize', measure)
     dock.insertAdjacentHTML('beforeend','<span class="carriage" aria-hidden="true"><i></i><i></i><i></i><i></i></span>')
   }
-  let palette = ''
   function render(seconds) {
     const still = reduced.matches
     const t = still ? 0 : seconds % 12
@@ -501,15 +500,7 @@ function makeCast(root, id) {
     const wind = bump(1.45, 0.71),
       snap = u(1.95, 0.19) - u(2.23, 0.38)
     const surprised = u(2.14, 0.18) - u(4.56, 0.23)
-    const colour = t >= 5.05 && t < 9.83 ? 1 + Math.floor((t - 5.05) / 0.75) : 0
-    const key = colour ? round + '-' + Math.min(3, colour) : 'mint'
-    if (key !== palette) {
-      palette = key
-      paths.forEach(
-        (p, i) => (p.style.fill = colour ? ['#009f85','#14b99b','#00bd9d','#31c4ba'][(i + round + Math.min(3, colour)) % 4] : ''),
-      )
-      kick.style.stroke = paths[3].style.fill
-    }
+    svg.classList.toggle('painting', !still && t >= 6.55 && t < 9.83)
     letters.forEach((g, i) => {
       const origin = i === 4 ? 48 : 28
       const hop = bump(0.08 + i * 0.115, 0.56) + bump(10.38 + (7 - i) * 0.109, 0.57)

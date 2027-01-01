@@ -214,7 +214,12 @@ svg.pq-leaf {
 .pq-brand img.pq-mark { width:18% }
 .pq-dock img.pq-mark { width:23px; height:auto; margin-inline:4px }
 .signature .letter { stroke:none; fill-rule:evenodd }
-.signature .perq { fill:#06352e }
-.signature .mint { fill:#00765a }
-.night .signature .perq { fill:#f3fffc }
-.night .signature .mint { fill:#58f5c6 }
+.signature .perq { fill:#061f26 }
+.signature .mint { fill:#006749 }
+.night .signature .perq { fill:#ffffff }
+.night .signature .mint { fill:#00d995 }
+/* Keep both halves legible during the brush pass, even on white. */
+.signature .kick { stroke: #061f26 }
+.night .signature .kick { stroke: #fff }
+.signature.painting > g:not(.fresh) .mint { fill:#005640 }
+.night .signature.painting > g:not(.fresh) .mint { fill:#00b98c }

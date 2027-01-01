@@ -50,7 +50,7 @@ const word = '<svg aria-hidden="true" class="pq-word signature" viewBox="-10 -6 
 brand.setAttribute('aria-label', 'Perqmint home')
 brand.classList.add('pq-brand')
 brand.innerHTML = mark + word
-document.querySelector('.footer-signature').innerHTML = mark + word
+const footer = document.querySelector('footer')
 document.body.insertAdjacentHTML(
   'beforeend',
   '<svg aria-hidden="true" class="pq-leaf" viewBox="0 0 200 200">' +
@@ -80,7 +80,7 @@ function attach() {
 }
 canvas.addEventListener('finpoint', (event) => {
   pin = event.detail
-  if (!intro && !call && stage === 'attached' && scrollY < 45) draw(perch())
+  if (!reduced.matches && !intro && !call && stage === 'attached' && scrollY < 45) draw(perch())
 })
 function perch() {
   const r = canvas.getBoundingClientRect()
@@ -183,6 +183,14 @@ function landing() {
 function follow(now) {
   const top = service.getBoundingClientRect().top
   const at = landing()
+  // Leave the footer actions unobstructed, including on short screens.
+  if (footer.getBoundingClientRect().top < innerHeight * .72) {
+    dock.classList.remove('ready')
+    dock.inert = true
+    leaf.style.display = 'none'
+    stage = 'footer'
+    return
+  }
   const docked = at.y < 25
   dock.classList.toggle('ready', docked)
   dock.inert = !docked

@@ -32,7 +32,7 @@ cards.forEach((c,i)=>{const d=n?C[n][2+(i+Math.floor(i/5))%5]:C[1+i%6][2+Math.fl
 clearTimeout(c.timer);c.timer=setTimeout(()=>{c.e.innerHTML=view(d);if(!still)c.e.animate([{filter:'brightness(2)'},{filter:'none'}],500)},still?0:i*18)});
 document.querySelectorAll('.deckMenu button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===n)));
 $('.deckChips').innerHTML=C[n][1].split(',').map(x=>`<span>${x}</span>`).join('')}
-C.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.onclick=()=>{set(i);since=clock+7;request()};$('.deckMenu').append(b)});
+C.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.onclick=()=>{set(i);since=clock+7;const row=document.getElementById('group-'+['','stock','crm','code','app','web','pay'][i]);if(row)row.open=true;request()};$('.deckMenu').append(b)});
 // target per formation: [x,y,z,rotX,rotY,rotZ,scale,opacity]
 const F=[
 (i,t)=>[(rnd(i,1)-.5)*850+Math.sin(t*.4+i)*25,(rnd(i,2)-.5)*620+Math.cos(t*.35+i*2)*25,(rnd(i,3)-.7)*500,(rnd(i,6)-.5)*25,(rnd(i,4)-.5)*55,(rnd(i,5)-.5)*24,.85,1],
@@ -49,6 +49,8 @@ function unzoom(){focus=-1;since=clock;request()}
 S.onclick=unzoom;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focus>=0)unzoom()});
 let visible=false, pending=false;
+const dialog=$('#focusDialog');
+new MutationObserver(request).observe(dialog,{attributes:true,attributeFilter:['open']});
 function request(){if(visible&&!pending&&!document.hidden){pending=true;requestAnimationFrame(frame)}}
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(S);
 document.addEventListener('visibilitychange',request);
@@ -56,11 +58,11 @@ motion.onchange=()=>{still=motion.matches;request()};
 new ResizeObserver(()=>{k=Math.min(S.clientWidth/930,S.clientHeight/820);request()}).observe(S);
 function frame(ms){
 pending=false;
-if(!visible||document.hidden)return;
+if(!visible||document.hidden||dialog.open)return;
 if(!still&&ms-last<30){request();return}
 const dt=Math.min((ms-last)/1000,.05);last=ms;clock+=dt;
 if(!still&&focus>=0&&clock-since>8)unzoom();
-if(!still&&focus<0&&clock-since>5)set((cur+1)%C.length);
+if(!still&&focus<0&&clock-since>5&&!document.activeElement?.closest(".deckMenu"))set((cur+1)%C.length);
 const t=still?0:clock,f=focus>=0,ease=still?1:1-Math.exp(-dt*5);
 tx+=((f?0:tilt[cur][0]-my*10)-tx)*ease;ty+=((f?0:tilt[cur][1]+mx*16)-ty)*ease;
 W.style.transform=`scale3d(${k},${k},${k}) rotateX(${tx}deg) rotateY(${ty}deg)`;

@@ -17,13 +17,19 @@
  else if(['facebook','linkedin','whatsapp','threads','x','twitter'].includes(tagged)||/(facebook|linkedin|whatsapp|threads|twitter)\.com$|(^|\.)t\.co$/.test(ref))source='Other social';
  else if(/(^|\.)(bing|duckduckgo|yahoo)\.com$/.test(ref))source='Other search';
  else if(ref&&ref!==location.hostname)source='Other website';
+ // The guide and homepage are one visit source even when opened in either order.
+ try{
+  const key='perqmint-source';
+  if(!tagged&&ref===location.hostname)source=sessionStorage.getItem(key)||source;
+  sessionStorage.setItem(key,source);
+ }catch{}
  // Never send the URL, referrer URL, IP, form contents or personal contact details.
  const emit=type=>{
-  try{if(localStorage.getItem('perqmint-analytics-optout')==='1')return;}catch{return;}
+  try{if(localStorage.getItem('perqmint-analytics-optout')==='1'||!localStorage.getItem('perqmint-analytics-browser'))return;}catch{return;}
   fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,type,page,source}),keepalive:true,credentials:'omit'}).catch(()=>{});
  };
  const observe=()=>{
-  if(document.visibilityState==='prerender')return;
+  if(document.visibilityState!=='visible'){document.addEventListener('visibilitychange',observe,{once:true});return;}
   emit('pageview');
   const dialog=document.getElementById('focusDialog'),thanks=document.getElementById('thanks');
   if(dialog&&thanks){

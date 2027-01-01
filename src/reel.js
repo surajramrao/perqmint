@@ -56,7 +56,7 @@ export function cinema($,industry,advance){
  const pane=$('.chooser>div')
  pane.prepend($('#industries h2'))
  pane.prepend($('#industries .kicker'))
- $('label[for="industry"]').textContent='Explore an example or tell us about your own work'
+ $('label[for="industry"]').textContent='Choose your industry to see an example'
  pane.append($('article p'),$('[data-industry]'))
  article.innerHTML=`<div class="screen">
  <div class="planet"><div></div></div>
@@ -135,10 +135,12 @@ export function cinema($,industry,advance){
  function active(){
   return visible&&!document.hidden&&!dialog.open&&!motion.matches&&story.length
  }
+ let selected=false
  function tick(now){
   frame=0
   if(!active())return
   if(now-start>=duration){
+   if(selected||industry===document.activeElement){draw(0);start=now;frame=requestAnimationFrame(tick);return}
    advance()
    return
   }
@@ -154,6 +156,7 @@ export function cinema($,industry,advance){
   }
  }
  function select(user){
+  selected=!!user
   story=stories[industry.value].split('|')
   act=-1
   $('.filmbar h3').textContent=industry.value

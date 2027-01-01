@@ -183,8 +183,6 @@ svg.pq-leaf {
 
 
 .pq-dock.ready{will-change:transform}
-.carriage{position:absolute;bottom:1px;left:12%;width:80%;height:2px;border-radius:4px;background:currentColor;opacity:var(--rolling,0);display:flex;justify-content:space-between;pointer-events:none}
-.carriage i{width:10px;height:10px;border-radius:50%;background:conic-gradient(#06372f 25%,#c3ffe3 0 50%,#06372f 0 75%,#c3ffe3 0);border:2px solid currentColor;transform:rotate(var(--spin,0rad))}
 .pq-dock:focus-visible{outline-offset:4px}
 .turnPad{display:none}
 @media (pointer:coarse),(max-width:720px){
@@ -205,11 +203,7 @@ svg.pq-leaf {
 
 
 /* Echo the angled ribbon ends and the four-point cutout in the avatar. */
-.footer-signature { display:flex; align-items:center; width:188px; gap:4%; margin-top:36px }
-.footer-signature:empty { display:none }
-.footer-signature img.pq-mark { width:18%; height:auto }
-.footer-signature svg.signature { width:78% }
-.night .brand img.pq-mark, .night .pq-dock img.pq-mark, .night .footer-signature img.pq-mark { filter:brightness(1.32) }
+.night .brand img.pq-mark, .night .pq-dock img.pq-mark { filter:brightness(1.32) }
 .pq-brand { gap:4% }
 .pq-brand img.pq-mark { width:18% }
 .pq-dock img.pq-mark { width:23px; height:auto; margin-inline:4px }
@@ -218,8 +212,6 @@ svg.pq-leaf {
 .signature .mint { fill:#006749 }
 .night .signature .perq { fill:#ffffff }
 .night .signature .mint { fill:#00d995 }
-/* Keep both halves legible during the brush pass, even on white. */
+
 .signature .kick { stroke: #061f26 }
 .night .signature .kick { stroke: #fff }
-.signature.painting > g:not(.fresh) .mint { fill:#005640 }
-.night .signature.painting > g:not(.fresh) .mint { fill:#00b98c }

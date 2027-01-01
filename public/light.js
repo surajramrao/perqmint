@@ -55,6 +55,7 @@
    strip.innerHTML='<div>'+('<span>CRM</span><span>ERP</span><span>Mobile apps</span><span>Inventory</span><span>SaaS</span><span>E-commerce</span><span>LMS</span><span>Payments</span><span>Automation</span>').repeat(3)+'</div>'
    $('#process').before(strip)
    band=strip.firstChild
+   ;[...band.children].slice(9).forEach(item=>item.setAttribute('aria-hidden','true'))
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   if(hero){conveyor(band.parentNode,band,reduce);detailsMotion()}
@@ -142,22 +143,10 @@ function conveyor(strip,track,reduce){
  }
 }
 function detailsMotion(){
- const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
- const forms=[
-  many(20,i=>'<ellipse rx="74" ry="34" transform="rotate('+i*9+')" />'),
-  many(14,i=>'<path transform="translate(0 '+(i*6-39)+')" d="M-90 0 0 -42 90 0 0 42Z"/>'),
-  many(12,i=>'<ellipse rx="92" ry="29" transform="rotate('+(i*5-58)+')" />')+'<circle r="31" fill="url(#core)"/><circle cx="72" cy="-54" r="8" fill="#64ffd3"/>'
- ]
- document.querySelectorAll('.steps>div').forEach((el,i)=>{
-  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" class="model" viewBox="-140 -100 280 200"><defs><linearGradient id="wire'+i+'" x2="1" y2=".6"><stop stop-color="#9075ff"/><stop offset=".5" stop-color="#17b396"/><stop offset="1" stop-color="#49f9bc"/></linearGradient>'+(i===2?'<radialGradient id="core" cx=".3" cy=".2" r=".8"><stop stop-color="#edffea"/><stop offset=".35" stop-color="#34e9ba"/><stop offset="1" stop-color="#133f79"/></radialGradient>':'')+'</defs><g stroke="url(#wire'+i+')" stroke-width="1.35">'+forms[i]+'</g></svg>')
- })
- const sea=document.createElement('div')
- sea.className='tide'
- sea.setAttribute('aria-hidden','true')
- sea.innerHTML='<svg viewBox="0 0 1200 180" preserveAspectRatio="none"><defs><linearGradient id="surf"><stop stop-color="#7d6bff"/><stop offset=".52" stop-color="#45ffc6"/><stop offset="1" stop-color="#8ebdff"/></linearGradient></defs>'+many(2,k=>'<g stroke="url(#surf)">'+many(23,i=>'<path opacity="'+(.15+i*.023)+'" d="M-300 '+(100+i*3)+' Q-50 '+(i*6-60)+' 180 92 T660 '+(60+i*3)+' T1140 85 T1620 80"/>')+'</g>')+'</svg>'
- document.querySelector('footer .bottom').before(sea)
+ const year=document.getElementById('year')
+ if(year)year.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric'}).format(new Date())
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('playing',e.isIntersecting)))
- document.querySelectorAll('.steps>div,.tide,#catalog details,#faq details').forEach(el=>{
+ document.querySelectorAll('#catalog details,#faq details').forEach(el=>{
   observer.observe(el)
   el.addEventListener('pointermove',e=>{
    const r=el.getBoundingClientRect()

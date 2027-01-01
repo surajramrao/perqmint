@@ -1,5 +1,15 @@
 (()=>{
  const byId=id=>document.getElementById(id),format=n=>Number(n||0).toLocaleString('en-IN');
+ // Exclude this signed-in browser before the owner returns to the public site.
+ function excludeOwner(){
+  try{
+   localStorage.setItem('perqmint-analytics-optout','1');
+   localStorage.removeItem('perqmint-analytics-browser');
+   byId('owner').textContent='Your future visits from this browser are excluded. Open this dashboard once on each device and browser you use.';
+  }catch{byId('owner').textContent='This browser blocks storage. The site cannot track visits here.';}
+ }
+ excludeOwner();
+ window.addEventListener('pageshow',excludeOwner);
  let selected='today',current=null,requestSeq=0;
  const element=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
  function breakdown(id,items){
@@ -10,10 +20,12 @@
  }
  function render(d){
   for(const key of ['unique','views','returning','submits','opens','active'])byId(key).textContent=format(d[key]);
-  byId('status').textContent=d.start===d.end?d.start+' · Updated just now':d.start+' to '+d.end+' · Updated just now';
+  const period=d.start===d.end?d.start:d.start+' to '+d.end;
+  const time=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+  byId('status').textContent=period+' · Updated '+time+' IST'+(d.unique?'':' · No tracked visitors in this period.');
   const chart=byId('daily');chart.replaceChildren();
   const max=Math.max(1,...d.daily.map(day=>day.visitors));chart.setAttribute('aria-label',d.daily.map(day=>day.day+': '+day.visitors+' visitors').join('; '));
-  d.daily.forEach((day,i)=>{const item=element('div','day');if(d.daily.length>12&&i%5!==0&&i!==d.daily.length-1)item.dataset.sparse='true';item.title=day.day+': '+day.visitors+' estimated visitors, '+day.views+' views';const bar=element('div','bar');bar.style.height=(day.visitors/max*74)+'%';item.append(element('strong','',format(day.visitors)),bar,element('small','',day.day.slice(5)));chart.append(item);});
+  d.daily.forEach((day,i)=>{const item=element('div','day');if(d.daily.length>12&&i%5!==0&&i!==d.daily.length-1)item.dataset.sparse='true';item.title=day.day+': '+day.visitors+' estimated visitors, '+day.views+' views';const bar=element('div','bar');if(!day.visitors)bar.style.minHeight='0';bar.style.height=(day.visitors/max*74)+'%';item.append(element('strong','',format(day.visitors)),bar,element('small','',day.day.slice(5)));chart.append(item);});
   for(const id of ['sources','devices','countries','pages'])breakdown(id,d[id]);
   current=d;byId('export').disabled=false;
  }
@@ -22,8 +34,12 @@
   for(const key of ['unique','views','returning','submits','opens','active'])byId(key).textContent='—';
   for(const id of ['daily','sources','devices','countries','pages'])byId(id).replaceChildren();
   try{const res=await fetch('/admin?format=json&range='+encodeURIComponent(selected),{cache:'no-store',credentials:'same-origin'});
+   if(res.status===503)throw Error('Visitor data is unavailable. Check the analytics database connection before interpreting counts.');
    if(!res.ok)throw Error('Analytics temporarily unavailable ('+res.status+').');
-   const d=await res.json();if(seq===requestSeq)render(d);
+   const d=await res.json();
+   const home=await fetch('/',{cache:'no-store',credentials:'omit'});
+   if(!home.ok||!(await home.text()).includes('src="/analytics-track.js"'))throw Error('Tracking is offline. Recent visits may be missing. Check the latest analytics setup in GitHub Actions.');
+   if(seq===requestSeq)render(d);
   }catch(e){if(seq===requestSeq)byId('status').textContent=e.message||'Unable to load analytics.';}
  }
  document.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{selected=btn.dataset.range;document.querySelectorAll('[data-range]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));load();}));

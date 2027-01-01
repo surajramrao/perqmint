@@ -43,3 +43,24 @@ assert.equal((await report(db,'month')).daily.length,30);
 const result=await admin({Authorization:auth},'?format=json&range=week');assert.equal(result.status,200);assert.equal((await result.json()).unique,2);assert.equal(result.headers.get('Cache-Control'),'private, no-store');
 assert.equal((await admin({Authorization:auth},'?format=json&range=invalid')).status,400);
 console.log('Analytics integration tests passed: deduplication, date windows, source validation, privacy, authentication, summaries.');
+
+import {runInNewContext} from 'node:vm';
+const script=name=>readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8');
+const browserData=new Map(),events=[];
+const storage={getItem:k=>browserData.get(k)??null,setItem:(k,v)=>browserData.set(k,v),removeItem:k=>browserData.delete(k)};
+const nodes={};
+const context={localStorage:storage,sessionStorage:storage,window:{addEventListener(){}},navigator:{},crypto,URL,URLSearchParams,
+ location:new URL(SITE+'/?utm_source=instagram'),history:{replaceState(){}},
+ document:{visibilityState:'visible',getElementById:k=>nodes[k]??={addEventListener(){},replaceChildren(){}},querySelectorAll:()=>[]},
+ fetch:(url,opts)=>{if(url==='/api/analytics')events.push(JSON.parse(opts.body));return Promise.resolve({ok:false,status:503})}};
+context.MutationObserver=class{observe(){}};
+const track=()=>runInNewContext(script('analytics-track'),context);
+track();assert.equal(events.length,1);assert.equal(events[0].source,'Instagram');
+context.location=new URL(SITE+'/business-guide');context.document.referrer=SITE+'/';
+track();assert.equal(events[1].page,'guide');assert.equal(events[1].source,'Instagram');
+runInNewContext(script('analytics-admin'),context);track();
+assert.equal(events.length,2);assert.equal(storage.getItem('perqmint-analytics-browser'),null);
+storage.removeItem('perqmint-analytics-optout');
+context.location=new URL(SITE+'/analytics-privacy#exclude');
+runInNewContext(script('analytics-privacy'),context);track();assert.equal(events.length,2);
+console.log('Owner browser exclusion and guide attribution passed.');

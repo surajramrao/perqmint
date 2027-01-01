@@ -58,9 +58,14 @@ const names=Object.keys(sectors)
 const fill=(el,items)=>items.forEach(item=>el.add(new Option(item,item)))
 const menu=$('#menu'),nav=$('#nav')
 function openMenu(on){menu.setAttribute('aria-expanded',on);nav.classList.toggle('open',on)}
-menu.onclick=()=>openMenu(!nav.classList.contains('open'))
+menu.onclick=()=>{
+ const opening=!nav.classList.contains('open')
+ openMenu(opening)
+ if(opening)nav.querySelector('a').focus({preventScroll:true})
+}
+nav.addEventListener('focusout',e=>{if(e.relatedTarget&&!nav.contains(e.relatedTarget)&&e.relatedTarget!==menu)openMenu(false)})
 document.addEventListener('click',e=>{if(!menu.contains(e.target))openMenu(false)})
-document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){openMenu(false);menu.focus()}})
 const industry=$('#industry'),type=$('#type'),service=$('#service'),dialog=$('dialog')
 fill(industry,names)
 for(const name of [...names].sort())$('#sectors').append(new Option(name,name))
@@ -87,6 +92,9 @@ function start(which='',business=''){
  }
  launch()
 }
+dialog.addEventListener('close',()=>{
+ if(location.hash==='#enquiry')history.replaceState(null,'',location.pathname+location.search)
+})
 $('#thanks button').onclick=()=>dialog.close()
 form.oninput=e=>{e.target.setCustomValidity('');problem.textContent=''}
 form.onsubmit=async e=>{
@@ -194,7 +202,16 @@ document.querySelectorAll('.block').forEach(el=>reveal.observe(el))
 
 
 
-if(location.hash==='#enquiry')start()
+function followLink(){
+ if(location.hash==='#enquiry'&&!dialog.open)start()
+ const target=document.getElementById(location.hash.slice(1))
+ if(target?.matches('#catalog details')){
+  target.open=true
+  target.scrollIntoView({block:'start'})
+ }
+}
+addEventListener('hashchange',followLink)
+followLink()
 
 
 // Keep the process in normal document flow and run only while visible.
@@ -236,8 +253,11 @@ function projectProcess(){
    rows[j].classList.toggle('current',i===j)
   })
  }
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ motion.addEventListener('change',sync)
  function sync(){
   clearInterval(timer)
+  if(motion.matches)return
   if(!visible||document.hidden||dialog.open)return
   select(0)
   timer=setInterval(()=>select((index+1)%shots.length),3000)

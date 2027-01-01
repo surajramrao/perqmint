@@ -57,8 +57,24 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const mix = (a, b, t) => a + (b - a) * t
-const mark = '<svg class="pq-mark" viewBox="0 0 200 200">' + MARK(false) + '</svg>'
-const word =
+// The folded P is shared with the favicon. Keep the sprout for the brush scene.
+const mark = '<img class="pq-mark" src="/mark.svg" alt="" width="312" height="368">'
+// Closed outlines for the compact wordmark. The intro still draws single strokes.
+const glyphs = [
+  ['M0 115V20H39C85 20 85 85 39 85H21V103ZM21 39V67H38C56 67 56 39 38 39Z',0],
+  ['M67 77H21Q26 96 50 83L63 94C45 116 0 108 0 73C0 28 71 24 67 77ZM21 64H47C44 50 24 50 21 64Z',79],
+  ['M2 104V41H22V51Q29 38 44 40V60Q23 58 23 78V104Z',149],
+  ['M68 41V138L47 126V98C29 115 0 103 0 73C0 44 28 30 48 47V41ZM20 73C20 94 48 94 48 73C48 51 20 51 20 73Z',199],
+  ['M2 104V41H22V48Q39 30 55 49C70 31 98 37 98 64V104H78V68C78 52 60 53 60 69V104H40V68C40 52 22 53 22 69V104Z',273],
+  ['M2 104V42H23V104ZM12 3Q15 17 29 20Q15 23 12 37Q9 23 -5 20Q9 17 12 3Z',377],
+  ['M2 104V41H22V48C37 31 66 38 66 66V104H45V69C45 52 23 53 23 70V104Z',408],
+  ['M10 41V24L31 12V41H54L45 58H31V78Q31 91 51 85V102Q10 114 10 82V58H0V41Z',479],
+]
+const outlines = glyphs.map(([d,x],i) =>
+  `<g transform="translate(${x})"><g><path class="letter ${i<4?'perq':'mint'}" d="${d}"/></g></g>`
+).join('')
+const word = '<svg aria-hidden="true" class="pq-word signature" viewBox="-10 -6 560 150">'+outlines+'</svg>'
+const introWord =
   '<svg class="pq-word" viewBox="-10 0 560 160">' +
   L.map(
     ([d, x]) => '<g transform="translate(' + x + ')"><g><path d="' + d + '" pathLength="1"/></g></g>',
@@ -67,6 +83,7 @@ const word =
 brand.setAttribute('aria-label', 'Perqmint home')
 brand.classList.add('pq-brand')
 brand.innerHTML = mark + word
+document.querySelector('.footer-signature').innerHTML = mark + word
 document.body.insertAdjacentHTML(
   'beforeend',
   '<svg aria-hidden="true" class="pq-leaf" viewBox="0 0 200 200">' +
@@ -138,7 +155,7 @@ function begin() {
   const panel = document.createElement('div')
   panel.className = 'pq-intro'
   panel.setAttribute('aria-label', 'Perqmint')
-  panel.innerHTML = word
+  panel.innerHTML = introWord
   document.documentElement.classList.add('pq-opening')
   document.body.append(panel)
   const logo = panel.querySelector('svg')
@@ -410,7 +427,7 @@ function makeCast(root, id) {
     </g>`,
     )
     .join('')
-  const strokes = L.map(([d, x]) => `<path d="${d}" transform="translate(${x})"/>`).join('')
+  const strokes = outlines
   svg.insertAdjacentHTML(
     'beforeend',
     `
@@ -489,9 +506,9 @@ function makeCast(root, id) {
     if (key !== palette) {
       palette = key
       paths.forEach(
-        (p, i) => (p.style.stroke = colour ? C1[(i + round * 3 + Math.min(3, colour) * 3) % 8] : ''),
+        (p, i) => (p.style.fill = colour ? ['#009f85','#14b99b','#00bd9d','#31c4ba'][(i + round + Math.min(3, colour)) % 4] : ''),
       )
-      kick.style.stroke = paths[3].style.stroke
+      kick.style.stroke = paths[3].style.fill
     }
     letters.forEach((g, i) => {
       const origin = i === 4 ? 48 : 28
@@ -506,19 +523,19 @@ function makeCast(root, id) {
       const tilt = hop * (i % 2 ? 10 : -10) + recoil * 12 - shove * 14 + wobble * 7 + train * 6
       g.setAttribute(
         'transform',
-        `translate(${L[i][1] + origin + dx} ${100 + dy}) rotate(${tilt}) scale(${1 - 0.07 * hop} ${1 + 0.13 * hop + 0.14 * bounce}) translate(${-origin} -100)`,
+        `translate(${glyphs[i][1] + origin + dx} ${100 + dy}) rotate(${tilt}) scale(${1 - 0.07 * hop} ${1 + 0.13 * hop + 0.14 * bounce}) translate(${-origin} -100)`,
       )
     })
     const foot = u(1.49, 0.24) - u(2.48, 0.22)
     kick.style.opacity = foot
     if (foot > 0) {
       // Shorten the descender so the animated leg grows from q itself.
-      paths[3].setAttribute('d', L[3][0].replace('V138', 'V' + (138 - 37 * foot)))
+      paths[3].setAttribute('d', glyphs[3][0].replace('V138L47 126', 'V' + (138 - 37 * foot) + 'L47 ' + (126 - 27 * foot)))
       const x = 264 - 35 * wind + 25 * snap,
         y = 137 - 12 * wind - 36 * snap
       leg.setAttribute('d', `M${262 - wind * 9} 100 Q${257 + 15 * snap} ${125 + 12 * wind} ${x} ${y}`)
       shoe.setAttribute('d', `M${x} ${y}l${14 * foot} ${-6 * snap}`)
-    } else paths[3].setAttribute('d', L[3][0])
+    } else paths[3].setAttribute('d', glyphs[3][0])
     const flash = bump(2.1, 0.34)
     move(impact, 291, 99, 12, flash)
     const blink = bump(2.83, 0.14) + bump(3.94, 0.16) + bump(4.44, 0.12)
@@ -550,6 +567,7 @@ function makeCast(root, id) {
     const d = `M0 4 C${-42 + 7 * morph} 7 ${-width} ${-20 - 2 * morph} ${-width} -65 C${-17 + 17 * morph} ${-67 + 6 * morph} 4 -39 0 4Z`
     blades.forEach((p) => p.setAttribute('d', d))
     move(bud, x, y, angle, 1 + 0.11 * protest - 0.14 * back * (1 - back), 1 + 0.08 * bump(0.05, 1))
+    bud.style.opacity = away
     band.style.opacity = bristles.style.opacity = morph
     clip.setAttribute('width', t >= 7.25 && t < 9.83 ? Math.max(0, brushX + 10) : 0)
     specks.style.opacity = sweep > 0 && sweep < 1 ? 1 : 0
@@ -606,3 +624,4 @@ const pending = document.documentElement.classList.contains('pq-pending')
 document.documentElement.classList.remove('pq-pending')
 if (pending && (!location.hash || location.hash === '#top') && !scrollY && !reduced.matches) begin()
 else endIntro()
+

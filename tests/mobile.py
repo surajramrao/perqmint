@@ -1,4 +1,5 @@
 """Mobile timing and layout checks against the local production build."""
+import base64
 import threading, http.server, os
 from playwright.sync_api import sync_playwright
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -35,6 +36,8 @@ with sync_playwright() as p:
         page.evaluate("""() => document.addEventListener('click',()=>{
           let start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.openMs=Math.round(performance.now()-start)))
         },{capture:true,once:true})""")
+        if w==390:
+            print("HERO_IMG="+base64.b64encode(page.screenshot(type="jpeg",quality=52)).decode())
         page.tap(".talk")
         page.wait_for_selector("dialog[open]")
         page.wait_for_function("window.openMs!==undefined")
@@ -46,8 +49,28 @@ with sync_playwright() as p:
         page.tap(".close")
         page.tap("#growth button")
         page.wait_for_selector("dialog[open]")
+        page.wait_for_function("document.querySelector('dialog').getAnimations().length===0")
+        if w==390:
+            print("FORM_IMG="+base64.b64encode(page.screenshot(type="jpeg",quality=52)).decode())
         page.fill("[name=name]","Test Owner")
-        page.tap(".close")
+        page.fill("[name=email]","test@example.com")
+        page.fill("[name=mobile]","9876543210")
+        page.fill("#note","Sample request")
+        page.route("**/api/enquiry",lambda r:r.fulfill(json={"fields":{"name":"Test Owner"}}))
+        calls=[]
+        def provider(r):
+            calls.append(r.request.post_data_json)
+            r.fulfill(json={"success":True})
+        page.route("https://formsubmit.co/**",provider)
+        page.tap("#send")
+        page.wait_for_selector("#thanks")
+        assert calls==[{"name":"Test Owner"}],calls
+        page.tap("#thanks button")
+        print(w,"two-stage confirmation passed",flush=True)
+        if w==390:
+            page.locator("#growth").scroll_into_view_if_needed()
+            page.wait_for_function("document.querySelector('#services').getAnimations().every(a=>a.playState==='finished')")
+            print("GROW_IMG="+base64.b64encode(page.locator("#growth").screenshot(type="jpeg",quality=55)).decode())
         assert not errors,errors
         page.close()
     browser.close()

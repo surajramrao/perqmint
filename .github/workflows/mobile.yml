@@ -1,0 +1,29 @@
+name: Mobile QA
+on:
+  push:
+    branches: [qa/growth-cards-54]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci && npm run build
+      - run: node tests/analytics.mjs && node tests/enquiry.mjs
+      - run: pip install playwright && echo "CHROME=$(which google-chrome)" >> "$GITHUB_ENV"
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/mobile.py')
+          s=p.read_text().replace('        page.tap("#growth button")','''        assert page.locator("#growth li").count()==3
+                  assert not page.locator(".pq-dock").is_visible()
+                  assert page.locator("#growth li").evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth)")
+                  page.tap("#growth button")''')
+          p.write_text(s)
+          PY
+          python tests/mobile.py
+        if: hashFiles('tests/mobile.py') != ''
+      - run: python tests/smoke.py
+        if: always()

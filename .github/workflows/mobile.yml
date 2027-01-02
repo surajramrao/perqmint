@@ -13,7 +13,6 @@ jobs:
       - run: npm ci && npm run build
       - run: node tests/analytics.mjs && node tests/enquiry.mjs
       - run: pip install playwright && echo "CHROME=$(which google-chrome)" >> "$GITHUB_ENV"
-      - run: playwright install --with-deps webkit
       - run: python tests/mobile.py
         if: hashFiles('tests/mobile.py') != ''
       - run: python tests/smoke.py

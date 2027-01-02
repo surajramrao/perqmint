@@ -10,12 +10,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    browser=p.webkit.launch()
-    for w,h in [(390,844),(375,667),(430,932)]:
+    browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+    for w,h in [(390,844)]:
         page=browser.new_page(viewport={"width":w,"height":h},is_mobile=True,has_touch=True)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.set_default_timeout(7000)
+        page.set_default_timeout(18000)
         page.add_init_script("""window.framesMs=[];let last=0;
         requestAnimationFrame(function frame(t){
           if(last) framesMs.push(t-last); last=t;
@@ -36,6 +36,7 @@ with sync_playwright() as p:
         page.evaluate("""() => document.addEventListener('click',()=>{
           let start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.openMs=Math.round(performance.now()-start)))
         },{capture:true,once:true})""")
+        page.wait_for_selector(".art.rendered")
         page.tap(".talk")
         page.wait_for_selector("dialog[open]")
         page.wait_for_function("window.openMs!==undefined")

@@ -25,7 +25,10 @@ with sync_playwright() as p:
         page.route("**/analytics-track.js*",lambda route:route.fulfill(body="",content_type="application/javascript"))
         page.goto("https://perqmint.pages.dev/?build=eff55b7b37f2958452724b9bfcf278e2fe6abe83",timeout=30000)
         assert page.locator("script[src*='living.js?v=mobile53']").count()==1
-        page.wait_for_function("window.readyAt")
+        for _ in range(160):
+            if page.evaluate("() => window.readyAt"): break
+            page.wait_for_timeout(50)
+        else: raise AssertionError("Page not ready")
         print(w,page.evaluate("""() => {
           const rect=s=>document.querySelector(s).getBoundingClientRect()
           return {logo:Math.round(readyAt-(window.firstLogo||0)),ready:Math.round(readyAt),slowFrames:framesMs.filter(x=>x>50).length,
@@ -41,7 +44,10 @@ with sync_playwright() as p:
         },{capture:true,once:true})""")
         page.tap(".talk")
         page.wait_for_selector("dialog[open]")
-        page.wait_for_function("window.openMs!==undefined")
+        for _ in range(160):
+            if page.evaluate("() => window.openMs!==undefined"): break
+            page.wait_for_timeout(50)
+        else: raise AssertionError("Page not ready")
         print(w,page.evaluate("""() => {
           const d=document.querySelector('dialog'),i=d.querySelector('[name=name]')
           return {openMs,firstField:Math.round(i.getBoundingClientRect().top),fieldWidth:i.offsetWidth,font:getComputedStyle(i).fontSize,formHeight:d.scrollHeight,overflow:d.scrollWidth-d.clientWidth}
@@ -52,7 +58,10 @@ with sync_playwright() as p:
         page.tap(".close")
         page.tap("#growth button")
         page.wait_for_selector("dialog[open]")
-        page.wait_for_function("document.querySelector('dialog').getAnimations().length===0")
+        for _ in range(160):
+            if page.evaluate("() => document.querySelector('dialog').getAnimations().length===0"): break
+            page.wait_for_timeout(50)
+        else: raise AssertionError("Page not ready")
         page.fill("[name=name]","Test Owner")
         page.fill("[name=email]","test@example.com")
         page.fill("[name=mobile]","9876543210")

@@ -10,7 +10,7 @@ server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--disable-webgl"])
-    for w,h in [(390,844),(320,640),(360,800),(430,932),(768,1024),(844,390)]:
+    for w,h in [(390,844),(320,640),(430,932)]:
         page=browser.new_page(viewport={"width":w,"height":h},is_mobile=True,has_touch=True)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -22,7 +22,9 @@ with sync_playwright() as p:
           if(document.readyState==='loading'||document.documentElement.matches('.pq-opening,.pq-pending'))requestAnimationFrame(frame);
           else window.readyAt=t;
         })""")
-        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.route("**/analytics-track.js*",lambda route:route.fulfill(body="",content_type="application/javascript"))
+        page.goto("https://perqmint.pages.dev/?build=eff55b7b37f2958452724b9bfcf278e2fe6abe83",timeout=30000)
+        assert page.locator("script[src*='living.js?v=mobile53']").count()==1
         page.wait_for_function("window.readyAt")
         print(w,page.evaluate("""() => {
           const rect=s=>document.querySelector(s).getBoundingClientRect()

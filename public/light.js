@@ -4,7 +4,7 @@
  if ((!location.hash || location.hash==='#top') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   root.classList.add('pq-pending')
   const release=()=>root.classList.remove('pq-pending')
-  const fallback=setTimeout(release,8000)
+  const fallback=setTimeout(release,1200)
   document.addEventListener('DOMContentLoaded',()=>{clearTimeout(fallback);release()},{once:true})
  }
  let button,dark=true

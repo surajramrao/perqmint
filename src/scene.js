@@ -149,7 +149,7 @@ function start(){
   let glide=0
   function paint(now=0){
     frame=0
-    if(!visible || document.hidden || area.hasAttribute("data-painting")) return
+    if(!visible || document.hidden || dialog?.open || area.hasAttribute("data-painting")) return
     if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
     const dt=Math.max(.001,Math.min(.033,(now-last)*.001))
     if(!drag&&glide){
@@ -186,6 +186,8 @@ function start(){
   new MutationObserver(request).observe(area,{attributeFilter:['data-painting','data-sprout']})
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
+  const dialog=document.querySelector('dialog')
+  dialog?.addEventListener('close',request)
   document.addEventListener('visibilitychange',request)
   addEventListener('scroll',()=>{if(contact&&!drag)release();if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
   canvas.onpointerdown=e=>{

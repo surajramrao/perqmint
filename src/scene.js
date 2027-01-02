@@ -1,8 +1,10 @@
 import * as T from 'three'
 
+const compact=matchMedia('(max-width: 860px), (pointer: coarse)').matches
+
 // A high dynamic range studio with long softboxes reflected in the edges.
 function studio() {
-  const w=512,h=256, pixels=new Float32Array(w*h*4)
+  const w=compact?256:512,h=w/2, pixels=new Float32Array(w*h*4)
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
     const u=x/w,v=y/h
     const soft=(c,s)=>Math.exp(-(((u-c)/s)**2))
@@ -66,7 +68,7 @@ function start(){
   const light=new T.DirectionalLight(0xf5fffd,2.25)
   light.position.set(-3,6,4)
   light.castShadow=true
-  light.shadow.mapSize.set(1024,1024)
+  light.shadow.mapSize.setScalar(compact?512:1024)
   Object.assign(light.shadow.camera,{left:-2.9,right:2.9,bottom:-2.9,top:2.9,near:.5,far:15})
   light.shadow.normalBias=.012
   scene.add(light)
@@ -149,7 +151,7 @@ function start(){
   let glide=0
   function paint(now=0){
     frame=0
-    if(!visible || document.hidden || area.hasAttribute("data-painting")) return
+    if(!visible || document.hidden || dialog?.open || area.hasAttribute("data-painting")) return
     if(!stopped&&!drag)t+=Math.min(50,now-last)*.001
     const dt=Math.max(.001,Math.min(.033,(now-last)*.001))
     if(!drag&&glide){
@@ -179,13 +181,15 @@ function start(){
     const size=Math.max(2.65,2.65/asp)
     Object.assign(camera,{left:-size*asp,right:size*asp,top:size,bottom:-size})
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,1250/w))
+    renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.4:1.75,1250/w))
     renderer.setSize(w,h,false)
     request()
   }
   new MutationObserver(request).observe(area,{attributeFilter:['data-painting','data-sprout']})
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(canvas)
+  const dialog=document.querySelector('dialog')
+  dialog?.addEventListener('close',request)
   document.addEventListener('visibilitychange',request)
   addEventListener('scroll',()=>{if(contact&&!drag)release();if(!stopped){scroll=Math.min(1,scrollY/innerHeight);request()}},{passive:true})
   canvas.onpointerdown=e=>{
@@ -248,4 +252,30 @@ function start(){
   canvas.addEventListener('webglcontextrestored',()=>{visible=true;request()})
   resize()
 }
-try { start() } catch { document.querySelector('.art').classList.remove('rendered') }
+// Keep shader compilation out of the logo transition and enquiry flow.
+const heroArt=document.querySelector('.art')
+const modal=document.querySelector('dialog')
+let started=false
+function boot(){
+  if(started || modal?.open || document.hidden || document.documentElement.matches('.pq-pending,.pq-opening'))return
+  const bounds=heroArt.getBoundingClientRect()
+  if(bounds.top>=innerHeight || bounds.bottom<=0)return
+  started=true
+  watch.disconnect()
+  opening.disconnect()
+  modal?.removeEventListener('close',queueBoot)
+  document.removeEventListener('visibilitychange',queueBoot)
+  try { start() } catch { heroArt.classList.remove('rendered') }
+}
+let timer
+function queueBoot(){
+  clearTimeout(timer)
+  timer=setTimeout(boot,compact?350:50)
+}
+const opening=new MutationObserver(queueBoot)
+opening.observe(document.documentElement,{attributeFilter:['class']})
+const watch=new IntersectionObserver(queueBoot)
+watch.observe(heroArt)
+modal?.addEventListener('close',queueBoot)
+document.addEventListener('visibilitychange',queueBoot)
+queueBoot()

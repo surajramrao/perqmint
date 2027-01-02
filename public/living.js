@@ -153,27 +153,29 @@ function paintIntro(now) {
   const t = (now - startTime) / 1000
   const { panel, logo, cells, pixels, assembly } = intro
   if (!intro.built) {
-    cells.forEach((cell,i) => cell.setAttribute('opacity', ease((t - i*.061)/.24)))
+    cells.forEach((cell,i) => cell.setAttribute('opacity', ease((t - i*.026)/.14)))
     pixels.forEach((pixel,i) => {
       const x = 12 + (i * 89) % 510
-      const p = clamp((t - x/520 - (i%4)*.055)/.56)
+      const p = clamp((t - x/1200 - (i%4)*.025)/.24)
       const y = 44 + (i*23)%52
       pixel.setAttribute('transform', `translate(${x+46*(1-p)} ${y+(i%2?1:-1)*(90+i%60)*(1-ease(p))})`)
       pixel.setAttribute('opacity', Math.sin(Math.PI*p))
     })
-    if (t >= 1.75) {
+    if (t >= .76) {
       assembly.removeAttribute('mask')
       intro.built = true
     }
   }
-  if (t < 2.24) return
-  delete area.dataset.painting
-  if (!intro.origin) intro.origin = logo.getBoundingClientRect()
-  const src = intro.origin, end = brand.querySelector('.pq-word').getBoundingClientRect()
-  const u = ease((t - 2.24) / .76)
+  if (t < .8) return
+  if (!intro.origin) {
+    intro.origin = logo.getBoundingClientRect()
+    intro.end = brand.querySelector('.pq-word').getBoundingClientRect()
+  }
+  const src = intro.origin, end = intro.end
+  const u = ease((t - .8) / .55)
   logo.style.transform = `translate(${(end.x-src.x)*u}px,${(end.y-src.y)*u}px) scale(${mix(1,end.width/src.width,u)})`
-  panel.style.opacity = 1 - ease((t - 2.44) / .56)
-  if (t >= 3) endIntro()
+  panel.style.opacity = 1 - ease((t - .92) / .43)
+  if (t >= 1.35) endIntro()
 }
 
 function landing() {
@@ -512,7 +514,7 @@ let tickId,
   elapsed = 0, dockTime = 0, previousTarget = null
 function tick(now) {
   tickId = 0
-  if (document.hidden || reduced.matches || intro) {
+  if (document.hidden || reduced.matches || intro || document.querySelector("dialog[open]")) {
     prevTime = 0
     return
   }
@@ -536,6 +538,7 @@ function startLoop() {
 }
 addEventListener('scroll', startLoop, { passive: true })
 document.addEventListener('visibilitychange', startLoop)
+document.querySelector('dialog').addEventListener('close', startLoop)
 reduced.addEventListener('change', () => {
   if (reduced.matches) players.forEach((render) => render(0))
   else startLoop()

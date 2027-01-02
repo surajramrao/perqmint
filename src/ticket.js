@@ -416,7 +416,7 @@ export function ticket($,dialog){
   personalise(form.elements.namedItem('company').value)
   dialog.showModal();dialog.scrollTop=0
   switchStory()
-  if(!reduced.matches)dialog.animate([{opacity:0,transform:'translateY(14px) scale(.965)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'})
+  if(!reduced.matches)dialog.animate([{opacity:.65,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:140,easing:'ease-out'})
  }
 }
 // Scatter small glass beads from the same palette as the sculpture.

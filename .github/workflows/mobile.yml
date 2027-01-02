@@ -1,0 +1,19 @@
+name: Mobile QA
+on:
+  push:
+    branches: [qa/mobile-experience-53]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - run: node tests/analytics.mjs && node tests/enquiry.mjs
+      - run: pip install playwright && echo "CHROME=$(which google-chrome)" >> "$GITHUB_ENV"
+      - run: python tests/mobile.py
+        if: hashFiles('tests/mobile.py') != ''
+      - run: python tests/smoke.py
+        if: always()

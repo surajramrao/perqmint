@@ -54,21 +54,36 @@
 <script type="module" src="scene.js?v=mobile53"></script>
 <link rel="stylesheet" href="/light.css?v=mobile53"><script src="/light.js?v=mobile53"></script><link rel="stylesheet" href="/enquiry.css?v=mobile53"><link rel="stylesheet" href="/deck.css?v=1">
 <script type="module" src="/deck.js?v=mobile53"></script><style>
-#growth{grid-column:1/-1;scroll-margin-top:60px;border-bottom:1px solid var(--line);padding-bottom:clamp(26px,3vw,44px);margin-bottom:clamp(24px,3vw,44px)}
-#growth h3{font:700 clamp(25px,3vw,42px)/1.15 Manrope,Arial,sans-serif;letter-spacing:-.045em;margin:0}
-#growth ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4%;padding:0;margin:26px 0}
-#growth h4{font-size:18px;letter-spacing:-.03em;margin:0 0 9px}
-#growth span{color:var(--mint);font:600 13px Inter,Arial,sans-serif;margin-right:10px}
-#growth p{color:var(--muted);font-size:16px;line-height:1.55;max-width:42ch;margin:0}
-#growth button{min-height:46px;text-align:left;display:inline-flex;align-items:center;gap:8px;color:var(--mint);font-weight:600}
-#growth button:hover{text-decoration:underline;text-underline-offset:4px}
-@media(max-width:820px){#growth{padding-block:8px 30px;margin-bottom:34px}
-#growth h3{font-size:clamp(28px,7.4vw,36px);line-height:1.18;text-wrap:balance}
-#growth ol{grid-template-columns:1fr;gap:24px;margin:28px 0 18px}
-#growth li+li{padding-top:24px;border-top:1px solid var(--line)}
-#growth p{max-width:60ch;line-height:1.6}
-#growth h4{margin-bottom:9px;line-height:1.35}
-#growth button{line-height:1.4}}
+#growth{grid-column:1/-1;scroll-margin-top:64px;border-bottom:1px solid var(--line);padding-bottom:36px;margin-bottom:36px}
+#growth h3{font:700 clamp(30px,3.4vw,48px)/1.13 Manrope,Arial,sans-serif;letter-spacing:-.05em;margin:0;text-wrap:balance}
+#growth h3 span{color:var(--mint)}
+#growth ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0;margin:24px 0}
+#growth li{padding:clamp(18px,2vw,30px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(125deg,#22cc9e12,transparent)}
+#growth h4{font:700 clamp(19px,1.6vw,24px)/1.22 Manrope,Arial,sans-serif;letter-spacing:-.035em;margin:16px 0 7px}
+#growth p{color:var(--muted);font-size:16px;line-height:1.46;margin:0;max-width:38ch}
+#growth .signal{width:60px;height:54px;stroke-width:2.4;color:var(--mint)}
+#growth button{display:flex;gap:16px;align-items:center;justify-content:center;background:#70f5c8;color:#062d28;border:1px solid #06856152;border-radius:30px;min-height:50px;padding:10px 24px;font-weight:650}
+#growth button:hover{background:#98ffdb;transform:translateY(-2px)}
+@media(prefers-reduced-motion:no-preference){
+#growth .pin{animation:findPin 3.4s ease-in-out infinite}
+#growth .tick{stroke-dasharray:24;animation:confirmTick 3.4s ease infinite}
+#growth .bars path{transform-origin:center bottom;transform-box:fill-box;animation:barUp 3.4s ease infinite}
+#growth .bars path:nth-child(2){animation-delay:.17s}
+#growth .bars path:last-child{animation-delay:.34s}}
+@keyframes findPin{0%,70%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}}
+@keyframes confirmTick{0%,12%{stroke-dashoffset:24}42%,100%{stroke-dashoffset:0}}
+@keyframes barUp{0%,75%,100%{transform:scaleY(1)}28%{transform:scaleY(.4)}}
+@media(max-width:860px){
+html body .pq-dock{display:none}
+#services .buildDeck{padding-bottom:12px;margin-bottom:24px}
+#growth ul{grid-template-columns:1fr;gap:12px;margin:20px 0}
+#growth li{display:grid;grid-template-columns:48px 1fr;gap:6px 14px;padding:20px 16px}
+#growth .signal{width:48px;height:44px;grid-row:1/3;align-self:center}
+#growth h4{margin:0}
+#growth p{grid-column:2}
+#growth button{width:min(100%,380px)}
+}
+@media(max-width:360px){#growth li{grid-template-columns:36px 1fr;gap:6px 10px;padding:17px 12px}#growth .signal{width:36px}}
 </style>
 </head>
 <body id="top">
@@ -122,16 +137,16 @@
 <div class="deckFoot"><div class="deckMenu" role="group" aria-label="What we build"></div><div class="deckChips"></div></div>
 </div>
 <div id="growth" role="region" aria-labelledby="growthTitle">
-<h3 id="growthTitle">From local search to a confirmed booking</h3>
-<ol>
-<li><h4><span aria-hidden="true">01</span>Help customers find you</h4>
-<p>We build pages for your services and locations with local SEO in mind. Google Maps gives visitors directions to the right branch.</p></li>
-<li><h4><span aria-hidden="true">02</span>Make booking easy</h4>
-<p>Link your Instagram bio or Stories directly to a booking form. Your team can confirm requests and send automatic reminders from an admin portal.</p></li>
-<li><h4><span aria-hidden="true">03</span>See what brings people in</h4>
-<p>An owner dashboard shows which channels bring in bookings, how many customers return and which enquiries still need a reply.</p></li>
-</ol>
-<button type="button" data-start>Request a free homepage preview <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<h3 id="growthTitle">Your business. <span>Built to grow.</span></h3>
+<ul>
+<li><svg class="signal" viewBox="0 0 60 54" aria-hidden="true"><path opacity=".45" d="M19 29H9L3 48H57L51 29H41M12 43L21 37L36 42L49 35"/><g class="pin"><path d="M30 37Q17 24 17 19a13 13 0 1 1 26 0Q43 24 30 37Z" fill="currentColor" fill-opacity=".14"/><circle cx="30" cy="19" r="5"/></g></svg>
+<h4>Get discovered</h4><p>Help nearby customers find you with local SEO and Google Maps.</p></li>
+<li><svg class="signal" viewBox="0 0 60 54" aria-hidden="true"><rect x="5" y="8" width="43" height="39" rx="8"/><path d="M5 19H48M16 4V12M36 4V12"/><path opacity=".45" d="M14 28H22M14 36H18"/><circle cx="41" cy="37" r="14" fill="#104b40" stroke="#78fcd2"/><path class="tick" stroke="#78fcd2" d="M34 37L39 42L48 32"/></svg>
+<h4>Turn clicks into orders</h4><p>Take orders and bookings from Instagram. Send reminders automatically.</p></li>
+<li><svg class="signal" viewBox="0 0 60 54" aria-hidden="true"><rect x="3" y="4" width="54" height="46" rx="8"/><path opacity=".5" d="M4 15H56M11 10H13M18 10H20"/><g class="bars" stroke-width="6"><path opacity=".5" d="M17 40V34"/><path opacity=".75" d="M30 40V28"/><path d="M43 40V22"/></g></svg>
+<h4>Stay in control</h4><p>Manage enquiries in an admin portal. Track sales and repeat customers on your owner dashboard.</p></li>
+</ul>
+<button type="button" data-start>Discuss my business <svg aria-hidden="true"><use href="#arrow"/></svg></button>
 </div>
 <div class="service-intro"><div class="kicker"><i></i>Discuss a solution</div><p>Choose a service below. We’ll work with your team to decide what to build first and which tools to keep.</p></div>
 <div id="catalog"></div>

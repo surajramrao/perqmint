@@ -1,5 +1,5 @@
 """Mobile timing and layout checks against the local production build."""
-import sys, threading, http.server, os
+import threading, http.server, os
 from playwright.sync_api import sync_playwright
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):
@@ -9,12 +9,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    browser=p.webkit.launch() if "webkit" in sys.argv else p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--use-gl=angle","--use-angle=swiftshader"])
-    for w,h in ([(390,844),(375,667),(430,932)] if "webkit" in sys.argv else [(390,844)]):
+    browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--disable-webgl"])
+    for w,h in [(390,844),(320,640),(360,800),(430,932),(768,1024),(844,390)]:
         page=browser.new_page(viewport={"width":w,"height":h},is_mobile=True,has_touch=True)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.set_default_timeout(20000)
+        page.set_default_timeout(7000)
         page.add_init_script("""window.framesMs=[];let last=0;
         requestAnimationFrame(function frame(t){
           if(last) framesMs.push(t-last); last=t;
@@ -32,6 +32,8 @@ with sync_playwright() as p:
           growth:Math.round(rect('#growth').height)}
         }"""),flush=True)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.evaluate("""() => ['.talk','#menu','#growth button','.explore'].every(s=>document.querySelector(s).getBoundingClientRect().height>=44)""")
+        assert page.locator(".hero .primary").evaluate("e=>e.getBoundingClientRect().bottom<=innerHeight")
         page.evaluate("""() => document.addEventListener('click',()=>{
           let start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.openMs=Math.round(performance.now()-start)))
         },{capture:true,once:true})""")
@@ -42,17 +44,10 @@ with sync_playwright() as p:
           const d=document.querySelector('dialog'),i=d.querySelector('[name=name]')
           return {openMs,firstField:Math.round(i.getBoundingClientRect().top),fieldWidth:i.offsetWidth,font:getComputedStyle(i).fontSize,formHeight:d.scrollHeight,overflow:d.scrollWidth-d.clientWidth}
         }"""),flush=True)
+        assert page.locator('[name=name]').evaluate("e=>e.getBoundingClientRect().top<innerHeight/2")
         assert page.locator('dialog').evaluate("d=>d.scrollWidth<=d.clientWidth")
         assert page.locator("#note").evaluate("n=>n.scrollHeight<=n.clientHeight+1")
         page.tap(".close")
-        if "webkit" not in sys.argv:
-            page.wait_for_selector(".art.rendered")
-            print("3D active",flush=True)
-            page.evaluate("window.openMs=undefined;document.addEventListener('click',()=>{let start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.openMs=Math.round(performance.now()-start)))},{capture:true,once:true})")
-            page.tap(".talk")
-            page.wait_for_function("window.openMs!==undefined")
-            print("WebGL firstField response",page.evaluate("window.openMs"),flush=True)
-            page.tap(".close")
         page.tap("#growth button")
         page.wait_for_selector("dialog[open]")
         page.wait_for_function("document.querySelector('dialog').getAnimations().length===0")

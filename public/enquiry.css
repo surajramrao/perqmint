@@ -254,7 +254,7 @@ html{scroll-padding-top:76px}
  header .light-switch{width:44px}
  #focusDialog .close{width:44px;height:44px}
  #enquiry :is(input:not([hidden]),select,textarea){font-size:16px;min-height:48px}
- #enquiry textarea{height:108px}
+ #enquiry #note{height:84px;min-height:84px}
  #enquiry label{font-size:14px}
  #enquiry label span{display:inline;font-size:12px}
  #enquiry small{font-size:13px}

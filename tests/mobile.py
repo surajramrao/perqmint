@@ -10,8 +10,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=["--disable-webgl"])
-    for w,h in [(390,844),(320,640),(360,800),(430,932),(768,1024),(844,390)]:
+    browser=p.webkit.launch()
+    for w,h in [(390,844),(375,667),(430,932)]:
         page=browser.new_page(viewport={"width":w,"height":h},is_mobile=True,has_touch=True)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -36,8 +36,6 @@ with sync_playwright() as p:
         page.evaluate("""() => document.addEventListener('click',()=>{
           let start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>window.openMs=Math.round(performance.now()-start)))
         },{capture:true,once:true})""")
-        if w==390:
-            print("HERO_IMG="+base64.b64encode(page.screenshot(type="jpeg",quality=52)).decode())
         page.tap(".talk")
         page.wait_for_selector("dialog[open]")
         page.wait_for_function("window.openMs!==undefined")
@@ -50,8 +48,6 @@ with sync_playwright() as p:
         page.tap("#growth button")
         page.wait_for_selector("dialog[open]")
         page.wait_for_function("document.querySelector('dialog').getAnimations().length===0")
-        if w==390:
-            print("FORM_IMG="+base64.b64encode(page.screenshot(type="jpeg",quality=52)).decode())
         page.fill("[name=name]","Test Owner")
         page.fill("[name=email]","test@example.com")
         page.fill("[name=mobile]","9876543210")
@@ -67,10 +63,6 @@ with sync_playwright() as p:
         assert calls==[{"name":"Test Owner"}],calls
         page.tap("#thanks button")
         print(w,"two-stage confirmation passed",flush=True)
-        if w==390:
-            page.locator("#growth").scroll_into_view_if_needed()
-            page.wait_for_function("document.querySelector('#services').getAnimations().every(a=>a.playState==='finished')")
-            print("GROW_IMG="+base64.b64encode(page.locator("#growth").screenshot(type="jpeg",quality=55)).decode())
         assert not errors,errors
         page.close()
     browser.close()

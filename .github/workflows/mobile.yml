@@ -15,5 +15,7 @@ jobs:
       - run: pip install playwright && echo "CHROME=$(which google-chrome)" >> "$GITHUB_ENV"
       - run: python tests/mobile.py
         if: hashFiles('tests/mobile.py') != ''
+      - run: playwright install --with-deps webkit && python tests/mobile.py webkit
+        if: always()
       - run: python tests/smoke.py
         if: always()
